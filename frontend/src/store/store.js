@@ -13,25 +13,25 @@ export const useCoffeeStore = create(
       startTimer: () => {
         if (get().isRunning) return;
         const id = setInterval(() => {
-          set((state) => ({
-            elapsedSeconds: state.elapsedSeconds + 1,
-          }));
+          set((state) => ({ elapsedSeconds: state.elapsedSeconds + 1 }));
         }, 1000);
         set({ isRunning: true, intervalId: id });
       },
 
+      // BUG FIX: stopTimer now returns the NEW total (not just delta)
+      // so CoffeePage doesn't double-count by adding to stale totalCreditsEarned
       stopTimer: () => {
-        const { intervalId, elapsedSeconds } = get();
+        const { intervalId, elapsedSeconds, totalCreditsEarned } = get();
         if (intervalId) clearInterval(intervalId);
-        // 1 credit per 5 minutes of "work"
         const newCredits = Math.floor(elapsedSeconds / 300);
-        set((state) => ({
+        const newTotal = totalCreditsEarned + newCredits;
+        set({
           isRunning: false,
           intervalId: null,
-          totalCreditsEarned: state.totalCreditsEarned + newCredits,
+          totalCreditsEarned: newTotal,
           elapsedSeconds: 0,
-        }));
-        return newCredits;
+        });
+        return newTotal; // return NEW TOTAL not delta
       },
 
       resetTimer: () => {
@@ -50,29 +50,33 @@ export const useCoffeeStore = create(
 );
 
 // ─── UI / Session Store ────────────────────────────────────────────────────────
-export const useUIStore = create((set, get) => ({
-  forgivenessGranted: false,
-  adminViewUnlocked: false,
-  sessionId: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
-  activeSection: "hero",
-  objectionCount: 0,
+export const useUIStore = create(
+  persist(
+    (set, get) => ({
+      forgivenessGranted: false,
+      adminViewUnlocked: false,
+      sessionId: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
+      objectionCount: 0,
 
-  grantForgiveness: () => set({ forgivenessGranted: true }),
-
-  unlockAdminView: () => set({ adminViewUnlocked: true }),
-
-  setActiveSection: (section) => set({ activeSection: section }),
-
-  incrementObjection: () =>
-    set((state) => ({ objectionCount: state.objectionCount + 1 })),
-
-  getSessionId: () => get().sessionId,
-}));
+      grantForgiveness: () => set({ forgivenessGranted: true }),
+      unlockAdminView: () => set({ adminViewUnlocked: true }),
+      incrementObjection: () =>
+        set((state) => ({ objectionCount: state.objectionCount + 1 })),
+      getSessionId: () => get().sessionId,
+    }),
+    {
+      name: "ui-store",
+      partialize: (state) => ({
+        forgivenessGranted: state.forgivenessGranted,
+        objectionCount: state.objectionCount,
+      }),
+    },
+  ),
+);
 
 // ─── Flashcard Store ──────────────────────────────────────────────────────────
 export const useFlashcardStore = create((set) => ({
   currentIndex: 0,
-  flippedCards: new Set(),
 
   nextCard: (total) =>
     set((state) => ({ currentIndex: (state.currentIndex + 1) % total })),
@@ -82,16 +86,13 @@ export const useFlashcardStore = create((set) => ({
       currentIndex: (state.currentIndex - 1 + total) % total,
     })),
 
-  flipCard: (index) =>
-    set((state) => {
-      const newFlipped = new Set(state.flippedCards);
-      if (newFlipped.has(index)) {
-        newFlipped.delete(index);
-      } else {
-        newFlipped.add(index);
-      }
-      return { flippedCards: newFlipped };
-    }),
+  // BUG FIX: added setIndex — LatinPage calls this but it was missing
+  setIndex: (i) => set({ currentIndex: i }),
+}));
 
-  isFlipped: (index) => (state) => state.flippedCards.has(index),
+// ─── Amicus Brief Store ───────────────────────────────────────────────────────
+export const useAmicusStore = create((set) => ({
+  briefs: [],
+  setBriefs: (briefs) => set({ briefs }),
+  addBrief: (brief) => set((state) => ({ briefs: [brief, ...state.briefs] })),
 }));

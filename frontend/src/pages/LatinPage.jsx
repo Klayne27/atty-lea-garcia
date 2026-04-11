@@ -8,6 +8,7 @@ import { useLogInteraction } from "../hooks/useApi";
 import { FLASHCARDS } from "../utils/constants";
 
 export default function LatinPage() {
+  // BUG FIX: setIndex now exists in store (was missing before)
   const { currentIndex, nextCard, prevCard, setIndex } = useFlashcardStore();
   const logInteraction = useLogInteraction();
   const [flipped, setFlipped] = useState(false);
@@ -46,7 +47,7 @@ export default function LatinPage() {
       />
 
       <div className="mt-14 flex flex-col items-center">
-        {/* Dot progress */}
+        {/* Dot progress — pill for active, circle for rest */}
         <div className="flex gap-2 mb-8 flex-wrap justify-center">
           {FLASHCARDS.map((_, i) => (
             <button
@@ -62,11 +63,10 @@ export default function LatinPage() {
           ))}
         </div>
 
-        {/* Card */}
+        {/* 3D flip card */}
         <div
-          className="w-full max-w-lg h-72 cursor-pointer select-none"
+          className="w-full max-w-lg h-72 cursor-pointer select-none perspective-1200"
           onClick={handleFlip}
-          style={{ perspective: "1200px" }}
         >
           <motion.div
             className="relative w-full h-full"
@@ -76,7 +76,7 @@ export default function LatinPage() {
           >
             {/* Front */}
             <div
-              className="absolute inset-0 rounded-2xl border border-gold-400/30 bg-navy-800 flex flex-col items-center justify-center p-10"
+              className="absolute inset-0 rounded-2xl border border-gold-400/30 glass-card flex flex-col items-center justify-center p-10"
               style={{ backfaceVisibility: "hidden" }}
             >
               <p className="text-gold-400/40 font-mono text-xs tracking-widest uppercase mb-6">
@@ -90,8 +90,11 @@ export default function LatinPage() {
 
             {/* Back */}
             <div
-              className="absolute inset-0 rounded-2xl border border-gold-400 bg-navy-800 flex flex-col items-center justify-center p-10"
-              style={{ backfaceVisibility: "hidden", transform: "rotateY(180deg)" }}
+              className="absolute inset-0 rounded-2xl border border-gold-400 glass-card flex flex-col items-center justify-center p-10"
+              style={{
+                backfaceVisibility: "hidden",
+                transform: "rotateY(180deg)",
+              }}
             >
               <p className="text-gold-400/60 font-mono text-xs tracking-widest uppercase mb-6">
                 Modern Translation
@@ -103,24 +106,31 @@ export default function LatinPage() {
           </motion.div>
         </div>
 
-        {/* Nav */}
+        {/* Navigation */}
         <div className="flex items-center gap-8 mt-10">
           <button
             onClick={handlePrev}
-            className="w-12 h-12 flex items-center justify-center rounded-full border border-gold-400/20 text-gold-400 hover:bg-gold-400/10 transition-colors"
+            className="w-12 h-12 flex items-center justify-center rounded-full border border-gold-400/20 text-gold-400 hover:bg-gold-400/10 transition-colors glass-card"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-cream/30 font-mono text-sm">
+
+          <span className="text-cream/30 font-mono text-sm tabular-nums">
             {currentIndex + 1} / {FLASHCARDS.length}
           </span>
+
           <button
             onClick={handleNext}
-            className="w-12 h-12 flex items-center justify-center rounded-full border border-gold-400/20 text-gold-400 hover:bg-gold-400/10 transition-colors"
+            className="w-12 h-12 flex items-center justify-center rounded-full border border-gold-400/20 text-gold-400 hover:bg-gold-400/10 transition-colors glass-card"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
         </div>
+
+        {/* Hint */}
+        <p className="mt-6 text-cream/20 font-mono text-xs">
+          Click the card to flip · Use arrows or dots to navigate
+        </p>
       </div>
     </PageWrapper>
   );

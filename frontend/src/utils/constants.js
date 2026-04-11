@@ -9,7 +9,7 @@ import {
   CalendarDays,
   BookMarked,
   Trophy,
-  Milestone,
+  MessageSquare,
 } from "lucide-react";
 
 // ─── Site Identity ─────────────────────────────────────────────────────────────
@@ -24,8 +24,9 @@ export const NAV_ITEMS = [
   { to: "/coffee", label: "Coffee", icon: Coffee },
   { to: "/latin", label: "Latin", icon: BookOpen },
   { to: "/vision", label: "Vision", icon: Star },
-  { to: "/forgiveness", label: "Forgiveness", icon: Heart },
+  { to: "/forgiveness", label: "Forgive", icon: Heart },
   { to: "/objection", label: "Objection", icon: Volume2 },
+  { to: "/amicus", label: "Amicus", icon: MessageSquare },
 ];
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────

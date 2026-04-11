@@ -8,12 +8,11 @@ import {
   Circle,
   Flame,
   Trophy,
-  X,
 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
-import { STUDY_SUBJECTS, getDaysUntil } from "../utils/constants";
 import GoldDatePicker from "../components/GoldDatePicker";
+import { STUDY_SUBJECTS, getDaysUntil } from "../utils/constants";
 
 const URGENCY = (days) => {
   if (days <= 7)
@@ -86,9 +85,10 @@ export default function CountdownPage() {
         sub="Track the days, master the subjects, own the outcome"
       />
 
-      {/* Date picker */}
+      {/* ── Date picker ── */}
       <motion.div
-        className="mt-10 p-6 rounded-2xl border border-gold-400/20 bg-navy-800/60"
+        // Added 'relative' and ensured 'z-40' (or higher than the countdown below)
+        className="relative z-40 mt-10 p-6 rounded-2xl border border-gold-400/20 glass-card"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
@@ -104,7 +104,7 @@ export default function CountdownPage() {
         />
       </motion.div>
 
-      {/* Countdown display */}
+      {/* ── Countdown display ── */}
       <AnimatePresence>
         {daysLeft !== null && (
           <motion.div
@@ -113,7 +113,7 @@ export default function CountdownPage() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={{ delay: 0.05 }}
-            className="mt-5 p-8 rounded-2xl border border-gold-400/30 bg-navy-800/80 text-center"
+            className="mt-5 p-8 rounded-2xl border border-gold-400/30 glass-card text-center"
           >
             {daysLeft > 0 ? (
               <>
@@ -133,6 +133,7 @@ export default function CountdownPage() {
                     {urgency.text}
                   </p>
                 )}
+
                 <div className="mt-8 grid grid-cols-3 gap-3">
                   {[
                     { label: "Weeks", value: Math.floor(daysLeft / 7) },
@@ -144,15 +145,16 @@ export default function CountdownPage() {
                   ].map(({ label, value }) => (
                     <div
                       key={label}
-                      className="p-4 rounded-xl bg-navy-900/70 border border-white/05"
+                      className="p-4 rounded-xl glass-card border border-white/5"
                     >
                       <p className="font-mono text-xl font-bold text-cream">{value}</p>
                       <p className="text-xs text-cream/30 mt-1">{label}</p>
                     </div>
                   ))}
                 </div>
+
                 <p className="text-cream/20 text-xs font-mono mt-3">
-                  *sessions estimated at your daily goal of {studyGoal}h
+                  * sessions estimated at your daily goal of {studyGoal}h
                 </p>
               </>
             ) : daysLeft === 0 ? (
@@ -180,9 +182,9 @@ export default function CountdownPage() {
         )}
       </AnimatePresence>
 
-      {/* Daily study tracker */}
+      {/* ── Daily study tracker ── */}
       <motion.div
-        className="mt-5 p-6 rounded-2xl border border-gold-400/20 bg-navy-800/60"
+        className="mt-5 p-6 rounded-2xl border border-gold-400/20 glass-card"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
@@ -200,7 +202,7 @@ export default function CountdownPage() {
               max={16}
               value={studyGoal}
               onChange={(e) => setStudyGoal(Number(e.target.value))}
-              className="w-14 bg-navy-900 border border-gold-400/20 rounded-lg px-2 py-1.5 text-cream text-sm font-mono text-center focus:outline-none focus:border-gold-400/50"
+              className="w-14 glass-card border border-gold-400/20 rounded-lg px-2 py-1.5 text-cream text-sm font-mono text-center focus:outline-none focus:border-gold-400/50"
             />
             <span className="text-cream/35 text-sm font-mono">hrs</span>
           </div>
@@ -234,7 +236,10 @@ export default function CountdownPage() {
             {studyPct >= 100 ? "Goal reached!" : `${studyPct}% of daily goal`}
           </span>
         </div>
-        <div className="h-2 rounded-full bg-navy-700 overflow-hidden">
+        <div
+          className="h-2 rounded-full overflow-hidden"
+          style={{ background: "rgba(22,32,53,0.8)" }}
+        >
           <motion.div
             className={`h-full rounded-full ${studyPct >= 100 ? "bg-emerald-400" : "bg-gold-400"}`}
             animate={{ width: `${Math.min(100, studyPct)}%` }}
@@ -243,9 +248,9 @@ export default function CountdownPage() {
         </div>
       </motion.div>
 
-      {/* Subject tracker */}
+      {/* ── Subject tracker ── */}
       <motion.div
-        className="mt-5 p-6 rounded-2xl border border-gold-400/20 bg-navy-800/60"
+        className="mt-5 p-6 rounded-2xl border border-gold-400/20 glass-card"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.28 }}
@@ -260,8 +265,10 @@ export default function CountdownPage() {
           </span>
         </div>
 
-        {/* Subject progress bar */}
-        <div className="h-1.5 rounded-full bg-navy-700 overflow-hidden mb-6">
+        <div
+          className="h-1.5 rounded-full overflow-hidden mb-6"
+          style={{ background: "rgba(22,32,53,0.8)" }}
+        >
           <motion.div
             className="h-full rounded-full bg-gold-400"
             animate={{ width: `${subjectPct}%` }}
@@ -279,7 +286,7 @@ export default function CountdownPage() {
                 className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border text-left transition-all ${
                   checked
                     ? "border-gold-400/40 bg-gold-400/10 text-gold-400"
-                    : "border-white/10 bg-navy-900/50 text-cream/50 hover:border-gold-400/20 hover:text-cream/80"
+                    : "border-white/10 glass-card text-cream/50 hover:border-gold-400/20 hover:text-cream/80"
                 }`}
               >
                 {checked ? (

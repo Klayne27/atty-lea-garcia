@@ -16,10 +16,12 @@ export default function CoffeePage() {
     stopTimer,
     setTotalCredits,
   } = useCoffeeStore();
+
   const { data: stats } = useStats();
   const updateCredits = useUpdateCoffeeCredits();
   const logInteraction = useLogInteraction();
 
+  // Hydrate from DB on mount
   useEffect(() => {
     if (stats?.coffeeCredits !== undefined) setTotalCredits(stats.coffeeCredits);
   }, [stats?.coffeeCredits, setTotalCredits]);
@@ -30,17 +32,19 @@ export default function CoffeePage() {
   };
 
   const handleStop = async () => {
-    const newCredits = stopTimer();
-    const total = totalCreditsEarned + newCredits;
-    await updateCredits.mutateAsync(total);
+    // BUG FIX: stopTimer now returns the NEW TOTAL (not delta)
+    // so we never double-add by re-reading stale totalCreditsEarned from component scope
+    const newTotal = stopTimer();
+    await updateCredits.mutateAsync(newTotal);
     logInteraction.mutate({
       type: "COFFEE_TIMER_STOPPED",
-      metadata: { creditsEarned: newCredits, totalCredits: total },
+      metadata: { totalCredits: newTotal },
     });
   };
 
   const sessionCredits = Math.floor(elapsedSeconds / 300);
-  // Arc math: radius 108, circumference ≈ 678
+
+  // SVG arc: r=108, circ≈678.6
   const CIRC = 2 * Math.PI * 108;
   const arcOffset = CIRC - (elapsedSeconds % 60) * (CIRC / 60);
 
@@ -52,7 +56,6 @@ export default function CoffeePage() {
         sub="Because surviving law school requires caffeine compensation"
       />
 
-      {/* Timer ring */}
       <motion.div
         className="mt-14 flex flex-col items-center"
         initial={{ opacity: 0, scale: 0.95 }}
@@ -87,7 +90,7 @@ export default function CoffeePage() {
                 style={{ transition: "stroke-dashoffset 0.9s linear" }}
               />
             )}
-            {/* Outer ring */}
+            {/* Outer decorative ring */}
             <circle
               cx="120"
               cy="120"
@@ -100,7 +103,7 @@ export default function CoffeePage() {
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <motion.p
               className="font-mono text-5xl font-bold text-gold-400 tabular-nums"
-              animate={isRunning ? { opacity: [1, 0.65, 1] } : { opacity: 1 }}
+              animate={isRunning ? { opacity: [1, 0.6, 1] } : { opacity: 1 }}
               transition={{ duration: 1.6, repeat: Infinity }}
             >
               {formatTime(elapsedSeconds)}
@@ -111,7 +114,6 @@ export default function CoffeePage() {
           </div>
         </div>
 
-        {/* Controls */}
         <div className="mt-10 flex gap-4">
           {!isRunning ? (
             <motion.button
@@ -120,8 +122,7 @@ export default function CoffeePage() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
             >
-              <Play className="w-5 h-5" />
-              Start Billing
+              <Play className="w-5 h-5" /> Start Billing
             </motion.button>
           ) : (
             <motion.button
@@ -130,8 +131,7 @@ export default function CoffeePage() {
               whileHover={{ scale: 1.04 }}
               whileTap={{ scale: 0.96 }}
             >
-              <Square className="w-5 h-5" />
-              Recess
+              <Square className="w-5 h-5" /> Recess
             </motion.button>
           )}
         </div>
@@ -139,7 +139,7 @@ export default function CoffeePage() {
 
       {/* Credits card */}
       <motion.div
-        className="mt-12 p-8 rounded-2xl border border-gold-400/20 bg-navy-800/60 text-center"
+        className="mt-12 p-8 rounded-2xl border border-gold-400/20 glass-card text-center"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}

@@ -10,10 +10,8 @@ import { OBJECTIONS } from "../utils/constants";
 export default function ObjectionPage() {
   const { incrementObjection } = useUIStore();
   const logInteraction = useLogInteraction();
-
   const [lastClicked, setLastClicked] = useState(null);
   const [clickCounts, setClickCounts] = useState({});
-
   const totalClicks = Object.values(clickCounts).reduce((a, b) => a + b, 0);
 
   const handleObjection = (label, i) => {
@@ -31,7 +29,6 @@ export default function ObjectionPage() {
         title="Objection Soundboard"
         sub="For all your dramatic courtroom needs"
       />
-
       {totalClicks > 0 && (
         <motion.p
           key={totalClicks}
@@ -42,7 +39,6 @@ export default function ObjectionPage() {
           {totalClicks} objection{totalClicks !== 1 ? "s" : ""} filed with the court
         </motion.p>
       )}
-
       <div className="mt-8 grid grid-cols-2 md:grid-cols-3 gap-3.5">
         {OBJECTIONS.map((obj, i) => (
           <motion.button
@@ -53,7 +49,6 @@ export default function ObjectionPage() {
             whileHover={{ scale: 1.02, y: -3 }}
             whileTap={{ scale: 0.97 }}
           >
-            {/* Flash overlay */}
             {lastClicked === i && (
               <motion.div
                 className="absolute inset-0 bg-white/12 rounded-2xl"
@@ -62,10 +57,7 @@ export default function ObjectionPage() {
                 transition={{ duration: 0.4 }}
               />
             )}
-
             <span className="relative z-10">{obj.label}</span>
-
-            {/* Click count badge */}
             {clickCounts[i] > 0 && (
               <span
                 className="absolute top-3 right-3 text-xs font-mono opacity-55"
@@ -74,16 +66,13 @@ export default function ObjectionPage() {
                 ×{clickCounts[i]}
               </span>
             )}
-
-            {/* Hover icon */}
             <Zap
-              className="absolute bottom-3 right-3 w-4 h-4 opacity-0 group-hover:opacity-18 transition-opacity"
+              className="absolute bottom-3 right-3 w-4 h-4 opacity-0 group-hover:opacity-20 transition-opacity"
               style={{ color: obj.accent }}
             />
           </motion.button>
         ))}
       </div>
-
       <p className="text-center text-cream/20 text-sm mt-8 font-mono italic">
         Each click is logged. The court reporter never sleeps.
       </p>

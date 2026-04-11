@@ -6,10 +6,10 @@ import ForgivenessPage from "./pages/ForgivenessPage";
 import LatinPage from "./pages/LatinPage";
 import ObjectionPage from "./pages/ObjectionPage";
 import VisionPage from "./pages/VisionPage";
+import AmicusBriefPage from "./pages/AmicusBriefPage";
 import RootLayout from "./RootLayout";
 import HomePage from "./pages/HomePage";
 
-// ─── App Router ───────────────────────────────────────────────────────────────
 export default function App() {
   return (
     <BrowserRouter>
@@ -23,6 +23,7 @@ export default function App() {
           <Route path="vision" element={<VisionPage />} />
           <Route path="forgiveness" element={<ForgivenessPage />} />
           <Route path="objection" element={<ObjectionPage />} />
+          <Route path="amicus" element={<AmicusBriefPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

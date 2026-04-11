@@ -8,7 +8,7 @@ export default function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-40 bg-navy-950/95 backdrop-blur-sm border-b border-gold-400/10">
+    <nav className="fixed top-0 left-0 right-0 z-40 glass-nav border-b border-gold-400/10">
       <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-2.5 group">
@@ -26,15 +26,27 @@ export default function Navigation() {
               to={to}
               end={to === "/"}
               className={({ isActive }) =>
-                `flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-mono transition-colors ${
+                `relative flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-mono transition-colors ${
                   isActive
-                    ? "text-gold-400 bg-gold-400/10"
+                    ? "text-gold-400"
                     : "text-cream/40 hover:text-cream/80 hover:bg-white/5"
                 }`
               }
             >
-              <Icon className="w-3.5 h-3.5" />
-              {label}
+              {({ isActive }) => (
+                <>
+                  <Icon className="w-3.5 h-3.5" />
+                  {label}
+                  {/* Active underline */}
+                  {isActive && (
+                    <motion.div
+                      layoutId="nav-active"
+                      className="absolute inset-0 rounded-lg bg-gold-400/10 border border-gold-400/20"
+                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                    />
+                  )}
+                </>
+              )}
             </NavLink>
           ))}
         </div>
@@ -49,7 +61,7 @@ export default function Navigation() {
         </button>
       </div>
 
-      {/* Mobile drawer */}
+      {/* Mobile drawer — also glassmorphism */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
@@ -57,7 +69,7 @@ export default function Navigation() {
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.22 }}
-            className="lg:hidden border-t border-gold-400/10 overflow-hidden bg-navy-950/98"
+            className="lg:hidden border-t border-gold-400/10 overflow-hidden glass-nav"
           >
             <div className="px-6 py-4 grid grid-cols-2 gap-2">
               {NAV_ITEMS.map(({ to, label, icon: Icon }) => (

@@ -11,14 +11,10 @@ export default function ForgivenessPage() {
   const { forgivenessGranted, grantForgiveness } = useUIStore();
   const grantMutation = useGrantForgiveness();
   const logInteraction = useLogInteraction();
-
   const [denyPos, setDenyPos] = useState({ x: 0, y: 0 });
 
   const handleDenyHover = () => {
-    setDenyPos({
-      x: (Math.random() - 0.5) * 300,
-      y: (Math.random() - 0.5) * 150,
-    });
+    setDenyPos({ x: (Math.random() - 0.5) * 300, y: (Math.random() - 0.5) * 150 });
     logInteraction.mutate({ type: "FORGIVENESS_DENIED_ATTEMPT" });
   };
 
@@ -35,24 +31,20 @@ export default function ForgivenessPage() {
         title="Motion to Forgive"
         sub="The People v. My Past Self · Case No. SORRY-2026"
       />
-
       <motion.div
-        className="mt-12 p-8 rounded-2xl border border-gold-400/20 bg-navy-800/60"
+        className="mt-12 p-8 rounded-2xl border border-gold-400/20 glass-card"
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.1 }}
       >
-        {/* Case header */}
         <div className="mb-7 pb-6 border-b border-gold-400/10">
           <p className="text-gold-400/60 font-mono text-xs uppercase tracking-widest mb-1">
-            Case No. SORRY-2024 · In Chambers
+            Case No. SORRY-2026 · In Chambers
           </p>
           <p className="text-cream/25 font-mono text-xs">
             Filed in the Court of Good Intentions
           </p>
         </div>
-
-        {/* Petition text */}
         <p className="font-serif text-cream/70 text-lg leading-relaxed italic">
           "Comes now the undersigned, humbly petitioning this court for a full and
           unconditional pardon for all prior offenses, including but not limited to: being
@@ -60,13 +52,10 @@ export default function ForgivenessPage() {
           defense rests on the grounds of genuine affection and an irreversible track
           record of showing up."
         </p>
-
         <div className="mt-5 pt-5 border-t border-gold-400/10 flex justify-between text-xs font-mono text-cream/20">
           <span>Submitted in good faith</span>
           <span>With love, always</span>
         </div>
-
-        {/* Action area */}
         <AnimatePresence mode="wait">
           {forgivenessGranted ? (
             <motion.div
@@ -98,10 +87,8 @@ export default function ForgivenessPage() {
                 whileTap={{ scale: 0.96 }}
                 disabled={grantMutation.isPending}
               >
-                <CheckCircle2 className="w-5 h-5" />
-                Grant
+                <CheckCircle2 className="w-5 h-5" /> Grant
               </motion.button>
-
               <motion.button
                 className="px-8 py-3.5 border border-red-500/30 text-red-400/50 rounded-xl font-bold text-base cursor-not-allowed"
                 animate={{ x: denyPos.x, y: denyPos.y }}

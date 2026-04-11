@@ -1,12 +1,12 @@
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
 import { Scale, CheckCircle2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import { NAV_ITEMS, MILESTONES, SITE_NAME, SITE_TAGLINE } from "../utils/constants";
 
+
 export default function HomePage() {
   const navigate = useNavigate();
-
   return (
     <div>
       <HeroSection navigate={navigate} />
@@ -15,13 +15,13 @@ export default function HomePage() {
   );
 }
 
+// ─── Hero ─────────────────────────────────────────────────────────────────────
 function HeroSection({ navigate }) {
   return (
     <section className="relative min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center overflow-hidden px-6">
-      {/* Background */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#1e3a5f_0%,_#0a1628_70%)]" />
       <div
-        className="absolute inset-0 opacity-[0.04]"
+        className="absolute inset-0 opacity-[0.035]"
         style={{
           backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
         }}
@@ -33,7 +33,6 @@ function HeroSection({ navigate }) {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.2, ease: "easeOut" }}
       >
-        {/* Ornament */}
         <motion.div
           className="flex items-center justify-center gap-4 mb-10"
           initial={{ opacity: 0, scaleX: 0 }}
@@ -66,7 +65,6 @@ function HeroSection({ navigate }) {
           <div className="absolute -inset-4 rounded-full border border-gold-400/10" />
         </motion.div>
 
-        {/* Label */}
         <motion.p
           className="text-gold-400 font-serif tracking-[0.3em] text-sm uppercase mb-4"
           initial={{ opacity: 0 }}
@@ -76,7 +74,6 @@ function HeroSection({ navigate }) {
           In Honor of
         </motion.p>
 
-        {/* Name */}
         <motion.h1
           className="font-display text-6xl md:text-8xl text-cream font-bold leading-none mb-4"
           initial={{ opacity: 0, y: 20 }}
@@ -87,7 +84,6 @@ function HeroSection({ navigate }) {
           <span className="block text-gold-400">Counselor</span>
         </motion.h1>
 
-        {/* Subtitle */}
         <motion.p
           className="text-cream/40 font-serif italic text-xl mt-2"
           initial={{ opacity: 0 }}
@@ -97,7 +93,6 @@ function HeroSection({ navigate }) {
           {SITE_TAGLINE}
         </motion.p>
 
-        {/* Site name ornament */}
         <motion.div
           className="flex items-center justify-center gap-4 mt-6"
           initial={{ opacity: 0 }}
@@ -111,7 +106,6 @@ function HeroSection({ navigate }) {
           <div className="h-px w-10 bg-gold-400/30" />
         </motion.div>
 
-        {/* Quick nav pills */}
         <motion.div
           className="mt-14 flex flex-wrap justify-center gap-3"
           initial={{ opacity: 0, y: 10 }}
@@ -122,7 +116,7 @@ function HeroSection({ navigate }) {
             <motion.button
               key={to}
               onClick={() => navigate(to)}
-              className="flex items-center gap-2 px-5 py-2.5 border border-gold-400/20 rounded-full text-base text-cream/60 hover:text-gold-400 hover:border-gold-400/50 transition-all font-mono"
+              className="flex items-center gap-2 px-5 py-2.5 border border-gold-400/20 rounded-full text-base text-cream/60 hover:text-gold-400 hover:border-gold-400/50 transition-all font-mono glass-card"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.65 + i * 0.07 }}
@@ -138,9 +132,12 @@ function HeroSection({ navigate }) {
   );
 }
 
+
+
+// ─── Timeline ─────────────────────────────────────────────────────────────────
 function TimelineSection() {
   return (
-    <section className="py-28 px-6 bg-navy-900">
+    <section className="py-28 px-6 bg-navy-950">
       <div className="max-w-3xl mx-auto">
         <SectionHeader
           icon={Scale}
@@ -149,7 +146,6 @@ function TimelineSection() {
         />
 
         <div className="mt-20 relative">
-          {/* Track */}
           <div className="absolute top-10 left-0 right-0 h-px bg-gold-400/10" />
           <motion.div
             className="absolute top-10 left-0 h-px bg-gold-400"
@@ -170,32 +166,26 @@ function TimelineSection() {
                 viewport={{ once: true }}
               >
                 <div
-                  className={`w-20 h-20 rounded-full border-2 flex items-center justify-center mb-4 transition-all ${
+                  className={`w-20 h-20 rounded-full border-2 flex items-center justify-center mb-4 transition-all glass-card ${
                     m.done
                       ? "border-gold-400 bg-gold-400/10 shadow-[0_0_24px_rgba(201,168,76,0.18)]"
-                      : "border-cream/10 bg-navy-800/60"
+                      : "border-cream/10"
                   }`}
                 >
                   <m.Icon
                     className={`w-7 h-7 ${m.done ? "text-gold-400" : "text-cream/20"}`}
                   />
                 </div>
-
                 <p
-                  className={`text-xs font-bold font-mono tracking-wide ${
-                    m.done ? "text-gold-400" : "text-cream/30"
-                  }`}
+                  className={`text-xs font-bold font-mono tracking-wide ${m.done ? "text-gold-400" : "text-cream/30"}`}
                 >
                   {m.label}
                 </p>
                 <p
-                  className={`text-xs mt-1 text-center max-w-[80px] leading-tight ${
-                    m.done ? "text-cream/50" : "text-cream/20"
-                  }`}
+                  className={`text-xs mt-1 text-center max-w-[80px] leading-tight ${m.done ? "text-cream/50" : "text-cream/20"}`}
                 >
                   {m.sub}
                 </p>
-
                 {m.done && (
                   <motion.div
                     initial={{ scale: 0 }}

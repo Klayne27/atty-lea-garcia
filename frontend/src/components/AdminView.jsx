@@ -13,7 +13,7 @@ export default function AdminView() {
         <button
           onClick={() => setShow(true)}
           title="Dev View"
-          className="p-2.5 rounded-full bg-navy-800 border border-gold-400/20 text-gold-400/30 hover:text-gold-400 hover:border-gold-400/40 transition-colors"
+          className="p-2.5 rounded-full glass-panel border border-gold-400/20 text-gold-400/30 hover:text-gold-400 hover:border-gold-400/40 transition-colors"
         >
           <Eye className="w-4 h-4" />
         </button>
@@ -21,10 +21,9 @@ export default function AdminView() {
         <motion.div
           initial={{ opacity: 0, scale: 0.94, y: 10 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          className="w-80 max-h-[72vh] overflow-y-auto bg-navy-950 border border-gold-400/20 rounded-2xl shadow-2xl shadow-black/60"
+          className="w-80 max-h-[72vh] overflow-y-auto glass-panel rounded-2xl shadow-2xl shadow-black/60"
         >
-          {/* Header */}
-          <div className="sticky top-0 bg-navy-950 px-5 py-4 border-b border-gold-400/10 flex items-center justify-between">
+          <div className="sticky top-0 glass-nav px-5 py-4 border-b border-gold-400/10 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <BarChart3 className="w-4 h-4 text-gold-400" />
               <span className="text-gold-400 font-mono text-xs font-bold uppercase tracking-wider">
@@ -51,7 +50,6 @@ export default function AdminView() {
             <p className="p-5 text-cream/30 font-mono text-xs">Loading...</p>
           ) : (
             <div className="p-5 space-y-5 font-mono text-xs">
-              {/* Overview */}
               <div>
                 <p className="text-gold-400/80 font-bold mb-2 uppercase tracking-wider text-[10px]">
                   Overview
@@ -86,7 +84,6 @@ export default function AdminView() {
                 </div>
               </div>
 
-              {/* Interaction breakdown */}
               <div>
                 <p className="text-gold-400/80 font-bold mb-2 uppercase tracking-wider text-[10px]">
                   Breakdown
@@ -101,7 +98,6 @@ export default function AdminView() {
                 </div>
               </div>
 
-              {/* Recent */}
               <div>
                 <p className="text-gold-400/80 font-bold mb-2 uppercase tracking-wider text-[10px]">
                   Recent

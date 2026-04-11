@@ -131,7 +131,7 @@ export default function GoldDatePicker({
     : "";
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative z-50">
       {/* Trigger */}
       <button
         type="button"
@@ -173,7 +173,7 @@ export default function GoldDatePicker({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.98 }}
             transition={{ duration: 0.18 }}
-            className="absolute z-50 mt-2 w-full sm:w-[340px] left-0 bg-navy-900 border border-gold-400/30 rounded-2xl overflow-hidden shadow-2xl shadow-black/50"
+            className="absolute z-[1001] mt-2 w-full sm:w-[340px] left-0 bg-navy-900 border border-gold-400/30 rounded-2xl overflow-hidden shadow-2xl shadow-black/50"
           >
             {/* Header */}
             <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gold-400/10">
