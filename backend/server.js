@@ -14,11 +14,19 @@ connectDB();
 
 // Middleware
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
+const allowedOrigins = ["http://localhost:5173", "https://atty-lea-garcia.netlify.app"];
+
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
+    origin: function (origin, callback) {
+      // allow requests with no origin (like mobile apps or curl requests)
+      if (!origin) return callback(null, true);
+      if (allowedOrigins.indexOf(origin) === -1) {
+        return callback(new Error("CORS Policy violation"), false);
+      }
+      return callback(null, true);
+    },
     credentials: true,
-    methods: ["GET", "POST", "PATCH", "PUT", "DELETE"],
   }),
 );
 app.use(morgan("dev"));
