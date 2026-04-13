@@ -9,6 +9,7 @@ import {
   ChevronDown,
   ChevronUp,
   AlertCircle,
+  Zap,
 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
@@ -21,8 +22,7 @@ import {
 } from "../hooks/useApi";
 import { formatTime } from "../utils/constants";
 
-// ─── Constants ────────────────────────────────────────────────────────────────
-const SECONDS_PER_CREDIT = 900; // 15 min
+const SECONDS_PER_CREDIT = 900;
 const CREDITS_PER_CUP = 10;
 
 const COFFEE_MENU = [
@@ -46,11 +46,30 @@ const COFFEE_MENU = [
   },
 ];
 
+// Small badge that appears next to the credit counter when a new credit is auto-awarded
+function CreditEarnedPop({ count }) {
+  return (
+    <motion.span
+      key={count}
+      initial={{ opacity: 0, y: 10, scale: 0.8 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -12, scale: 0.9 }}
+      transition={{ type: "spring", stiffness: 500, damping: 24 }}
+      className="inline-flex items-center gap-1 ml-3 px-2 py-0.5 rounded-full bg-gold-400/20 border border-gold-400/40 text-gold-400 text-sm font-mono"
+    >
+      <Zap className="w-3 h-3" />
+      +1 credit
+    </motion.span>
+  );
+}
+
 export default function CoffeePage() {
   const {
     isRunning,
     elapsedSeconds,
     totalCreditsEarned,
+    pendingCreditSync,
+    clearPendingSync,
     startTimer,
     stopTimer,
     setTotalCredits,
@@ -63,14 +82,30 @@ export default function CoffeePage() {
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedDrink, setSelectedDrink] = useState(COFFEE_MENU[0]);
-  const [justClaimed, setJustClaimed] = useState(null); // entry — shown in toast
-  const [claimError, setClaimError] = useState(null); // server error message
+  const [justClaimed, setJustClaimed] = useState(null);
+  const [claimError, setClaimError] = useState(null);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [lastCreditCount, setLastCreditCount] = useState(null); // for pop animation
 
-  // Hydrate local store from DB on first load
+  // Hydrate local credit balance from DB on first load
   useEffect(() => {
     if (stats?.coffeeCredits !== undefined) setTotalCredits(stats.coffeeCredits);
   }, [stats?.coffeeCredits, setTotalCredits]);
+
+  // ── Auto-sync to DB when credits are auto-awarded mid-session ────────────────
+  // pendingCreditSync is set by _checkAndAwardCredits() in the store whenever
+  // elapsed time crosses a new 900s boundary (including after tab wake-up).
+  useEffect(() => {
+    if (!pendingCreditSync) return;
+
+    // Sync the new total to the DB, then clear the flag.
+    updateCredits.mutateAsync(totalCreditsEarned).then(() => {
+      clearPendingSync();
+      setLastCreditCount((n) => (n ?? 0) + 1); // trigger the pop animation
+    });
+
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingCreditSync]);
 
   const handleStart = () => {
     startTimer();
@@ -104,15 +139,13 @@ export default function CoffeePage() {
   const sessionCredits = Math.floor(elapsedSeconds / SECONDS_PER_CREDIT);
   const canClaim = totalCreditsEarned >= CREDITS_PER_CUP;
   const cupsAvailable = Math.floor(totalCreditsEarned / CREDITS_PER_CUP);
-
-  // DB-sourced claim history (source of truth)
   const claimHistory = stats?.coffeeClaimHistory ?? [];
   const claimedCups = stats?.claimedCups ?? 0;
 
-  // Arc math — fills once per 15-minute segment
+  // Progress within the current 15-min segment (for the arc and the progress bar)
+  const secondsInSegment = elapsedSeconds % SECONDS_PER_CREDIT;
   const CIRC = 2 * Math.PI * 108;
-  const arcOffset =
-    CIRC - (elapsedSeconds % SECONDS_PER_CREDIT) * (CIRC / SECONDS_PER_CREDIT);
+  const arcOffset = CIRC - secondsInSegment * (CIRC / SECONDS_PER_CREDIT);
 
   return (
     <PageWrapper
@@ -190,6 +223,7 @@ export default function CoffeePage() {
               transition={{ duration: 2.2, repeat: Infinity }}
             />
           )}
+
           <svg
             className="absolute inset-0 w-full h-full -rotate-90"
             viewBox="0 0 240 240"
@@ -245,6 +279,7 @@ export default function CoffeePage() {
               />
             )}
           </svg>
+
           <div className="absolute inset-0 flex flex-col items-center justify-center">
             <motion.p
               className="font-mono text-5xl font-bold tabular-nums"
@@ -263,6 +298,7 @@ export default function CoffeePage() {
           </div>
         </div>
 
+        {/* Controls */}
         <div className="mt-10 flex gap-4">
           {!isRunning ? (
             <motion.button
@@ -306,7 +342,6 @@ export default function CoffeePage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.2 }}
       >
-        {/* Gold top-line */}
         <div
           style={{
             position: "absolute",
@@ -323,20 +358,30 @@ export default function CoffeePage() {
           <p className="text-cream/80 font-mono text-sm uppercase tracking-widest mb-3">
             Total Coffee Credits Earned
           </p>
-          <motion.p
-            className="font-display text-7xl font-bold"
-            style={{ color: "#C9A84C", textShadow: "0 0 40px rgba(201,168,76,0.22)" }}
-            key={totalCreditsEarned}
-            initial={{ scale: 1.15 }}
-            animate={{ scale: 1 }}
-          >
-            {totalCreditsEarned}
-          </motion.p>
+
+          {/* Credit counter + animated pop badge */}
+          <div className="flex items-center justify-center">
+            <motion.p
+              className="font-display text-7xl font-bold"
+              style={{ color: "#C9A84C", textShadow: "0 0 40px rgba(201,168,76,0.22)" }}
+              key={totalCreditsEarned}
+              initial={{ scale: 1.15 }}
+              animate={{ scale: 1 }}
+            >
+              {totalCreditsEarned}
+            </motion.p>
+            <AnimatePresence mode="wait">
+              {pendingCreditSync && (
+                <CreditEarnedPop key={lastCreditCount} count={lastCreditCount} />
+              )}
+            </AnimatePresence>
+          </div>
+
           <p className="text-cream/50 text-sm mt-3 font-mono">
             1 credit = 15 minutes · {CREDITS_PER_CUP} credits = 1 coffee
           </p>
 
-          {/* Progress bar toward next cup */}
+          {/* Progress toward next cup */}
           <div className="mt-6 mx-auto max-w-xs">
             <div className="flex justify-between text-xs font-mono mb-2">
               <span className="text-cream/50">Progress to next cup</span>
@@ -372,11 +417,10 @@ export default function CoffeePage() {
           </p>
         </div>
 
-        {/* ── Claim Section — only visible when credits ≥ 10 ── */}
+        {/* ── Claim Section ── */}
         {canClaim && (
           <div className="px-8 pb-8">
             <div className="h-px bg-gold-400/10 mb-6" />
-
             <div className="flex items-center justify-between mb-4">
               <div>
                 <p className="text-cream font-display text-lg font-bold">
@@ -395,7 +439,7 @@ export default function CoffeePage() {
               </motion.div>
             </div>
 
-            {/* Drink selector dropdown */}
+            {/* Drink selector */}
             <div className="mb-4">
               <button
                 onClick={() => setMenuOpen((o) => !o)}
@@ -458,7 +502,6 @@ export default function CoffeePage() {
               </AnimatePresence>
             </div>
 
-            {/* Error notice */}
             <AnimatePresence>
               {claimError && (
                 <motion.div
@@ -473,7 +516,6 @@ export default function CoffeePage() {
               )}
             </AnimatePresence>
 
-            {/* Claim button */}
             <motion.button
               onClick={handleClaim}
               disabled={claimCoffeeMut.isPending}
@@ -545,7 +587,7 @@ export default function CoffeePage() {
         )}
       </AnimatePresence>
 
-      {/* ── Coffee Ledger (DB-sourced) ── */}
+      {/* ── Coffee Ledger ── */}
       {claimHistory.length > 0 && (
         <motion.div
           className="mt-5"

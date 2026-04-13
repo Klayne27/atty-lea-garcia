@@ -1,56 +1,163 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-// 1 credit = 15 minutes (900 seconds) of billable work
-const SECONDS_PER_CREDIT = 900;
+const SECONDS_PER_CREDIT = 900; // 15 min
+
+// ─── Worker singleton ─────────────────────────────────────────────────────────
+// Lives outside Zustand so it's never serialised/persisted.
+let _worker = null;
+
+function getWorker() {
+  if (!_worker && typeof Worker !== "undefined") {
+    _worker = new Worker("/timerWorker.js");
+
+    _worker.onmessage = () => {
+      // Always recompute from the wall clock — immune to background throttling.
+      const state = useCoffeeStore.getState();
+      if (!state.isRunning || !state.startedAt) return;
+
+      const elapsed =
+        state.elapsedAtStart + Math.floor((Date.now() - state.startedAt) / 1000);
+
+      useCoffeeStore.setState({ elapsedSeconds: elapsed });
+
+      // Auto-award any newly crossed credit thresholds.
+      // Called on every tick so we catch up as soon as the tab is active again.
+      useCoffeeStore.getState()._checkAndAwardCredits(elapsed);
+    };
+  }
+  return _worker;
+}
 
 // ─── Coffee Timer Store ────────────────────────────────────────────────────────
-// Owns: the running timer + the local credit total (synced from DB on mount).
-// Does NOT own claim history — that now lives exclusively in MongoDB (Stats.coffeeClaimHistory).
 export const useCoffeeStore = create(
   persist(
     (set, get) => ({
       isRunning: false,
-      elapsedSeconds: 0,
-      totalCreditsEarned: 0,
-      intervalId: null,
+      startedAt: null, // wall-clock ms when the current run began
+      elapsedAtStart: 0, // seconds already on the clock before this run
+      elapsedSeconds: 0, // display value; recomputed every tick
 
-      startTimer: () => {
-        if (get().isRunning) return;
-        const id = setInterval(() => {
-          set((state) => ({ elapsedSeconds: state.elapsedSeconds + 1 }));
-        }, 1000);
-        set({ isRunning: true, intervalId: id });
+      totalCreditsEarned: 0,
+
+      // How many WHOLE credits have already been awarded for the current run.
+      // Prevents double-awarding the same threshold if the user starts/stops.
+      creditsAwardedThisSession: 0,
+
+      // Set to true when credits were auto-awarded mid-session.
+      // CoffeePage watches this flag and syncs to the DB, then clears it.
+      pendingCreditSync: false,
+
+      // ── Internal: award credits for elapsed time, idempotently ─────────────
+      // Safe to call from the worker handler, visibilitychange, and stopTimer.
+      _checkAndAwardCredits: (elapsed) => {
+        const { isRunning, totalCreditsEarned, creditsAwardedThisSession } = get();
+
+        if (!isRunning) return;
+
+        const totalEarned = Math.floor(elapsed / SECONDS_PER_CREDIT);
+        const newlyEarned = totalEarned - creditsAwardedThisSession;
+
+        if (newlyEarned <= 0) return;
+
+        set({
+          totalCreditsEarned: totalCreditsEarned + newlyEarned,
+          creditsAwardedThisSession: totalEarned,
+          pendingCreditSync: true, // signal CoffeePage to sync DB
+        });
       },
 
-      // Returns the new credit total so CoffeePage can pass it straight to the API.
+      clearPendingSync: () => set({ pendingCreditSync: false }),
+
+      // ── Public timer actions ───────────────────────────────────────────────
+      startTimer: () => {
+        if (get().isRunning) return;
+        set({
+          isRunning: true,
+          startedAt: Date.now(),
+          elapsedAtStart: get().elapsedSeconds,
+          creditsAwardedThisSession: 0, // reset per-session counter
+        });
+        getWorker()?.postMessage("start");
+      },
+
+      // Stops the timer and returns the authoritative new credit total.
+      // Uses wall-clock math for accuracy regardless of tick throttling.
       stopTimer: () => {
-        const { intervalId, elapsedSeconds, totalCreditsEarned } = get();
-        if (intervalId) clearInterval(intervalId);
-        const earned = Math.floor(elapsedSeconds / SECONDS_PER_CREDIT);
-        const newTotal = totalCreditsEarned + earned;
+        getWorker()?.postMessage("stop");
+
+        const {
+          startedAt,
+          elapsedAtStart,
+          totalCreditsEarned,
+          creditsAwardedThisSession,
+        } = get();
+
+        const finalElapsed = startedAt
+          ? elapsedAtStart + Math.floor((Date.now() - startedAt) / 1000)
+          : elapsedAtStart;
+
+        // Award any credits not yet given (covers the partial last segment).
+        const totalEarned = Math.floor(finalElapsed / SECONDS_PER_CREDIT);
+        const newlyEarned = totalEarned - creditsAwardedThisSession;
+        const newTotal = totalCreditsEarned + Math.max(0, newlyEarned);
+
         set({
           isRunning: false,
-          intervalId: null,
-          totalCreditsEarned: newTotal,
+          startedAt: null,
+          elapsedAtStart: 0,
           elapsedSeconds: 0,
+          totalCreditsEarned: newTotal,
+          creditsAwardedThisSession: 0,
+          pendingCreditSync: false, // stopTimer caller will sync explicitly
         });
+
         return newTotal;
       },
 
       resetTimer: () => {
-        const { intervalId } = get();
-        if (intervalId) clearInterval(intervalId);
-        set({ isRunning: false, elapsedSeconds: 0, intervalId: null });
+        getWorker()?.postMessage("stop");
+        set({
+          isRunning: false,
+          startedAt: null,
+          elapsedAtStart: 0,
+          elapsedSeconds: 0,
+          creditsAwardedThisSession: 0,
+          pendingCreditSync: false,
+        });
       },
 
-      // Called on mount (hydrate from DB) and by useClaimCoffee (sync server value).
+      // Called on app mount (DB hydration) and by useClaimCoffee (server sync).
       setTotalCredits: (credits) => set({ totalCreditsEarned: credits }),
+
+      // Called once on mount after Zustand rehydrates from localStorage.
+      // Restores the correct elapsed time if the page was refreshed mid-session.
+      rehydrateTimer: () => {
+        const { isRunning, startedAt, elapsedAtStart } = get();
+        if (!isRunning || !startedAt) return;
+
+        const elapsed = elapsedAtStart + Math.floor((Date.now() - startedAt) / 1000);
+
+        set({ elapsedSeconds: elapsed });
+
+        // Award any credits that accrued while the page was closed.
+        useCoffeeStore.getState()._checkAndAwardCredits(elapsed);
+
+        // Restart the worker (doesn't survive page reloads).
+        getWorker()?.postMessage("start");
+      },
     }),
     {
       name: "coffee-timer-storage",
-      // Only persist the credit balance locally — claim history lives in the DB.
-      partialize: (state) => ({ totalCreditsEarned: state.totalCreditsEarned }),
+      partialize: (state) => ({
+        isRunning: state.isRunning,
+        startedAt: state.startedAt,
+        elapsedAtStart: state.elapsedAtStart,
+        totalCreditsEarned: state.totalCreditsEarned,
+        creditsAwardedThisSession: state.creditsAwardedThisSession,
+        // elapsedSeconds & pendingCreditSync are intentionally NOT persisted —
+        // both are recomputed on boot.
+      }),
     },
   ),
 );
