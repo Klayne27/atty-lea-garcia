@@ -142,24 +142,26 @@ function TimelineSection() {
         />
 
         <div className="mt-16 md:mt-24 relative">
-          <div className="absolute left-[40px] top-0 bottom-0 w-px bg-gold-400/10 md:hidden" />
+          {/* 1. Background Lines (Lower Z-Index) */}
+          <div className="absolute left-[40px] top-0 bottom-0 w-px bg-gold-400/10 md:hidden z-0" />
           <motion.div
-            className="absolute left-[40px] top-0 w-px bg-gold-400 md:hidden"
+            className="absolute left-[40px] top-0 w-px bg-gold-400 md:hidden z-0"
             initial={{ height: "0%" }}
             whileInView={{ height: "75%" }}
             transition={{ duration: 1.6, ease: "easeInOut" }}
             viewport={{ once: true }}
           />
-          <div className="absolute top-10 left-0 right-0 h-px bg-gold-400/10 hidden md:block" />
+          <div className="absolute top-10 left-0 right-0 h-px bg-gold-400/10 hidden md:block z-0" />
           <motion.div
-            className="absolute top-10 left-0 h-px bg-gold-400 hidden md:block"
+            className="absolute top-10 left-0 h-px bg-gold-400 hidden md:block z-0"
             initial={{ width: "0%" }}
             whileInView={{ width: "75%" }}
             transition={{ duration: 1.6, ease: "easeInOut", delay: 0.4 }}
             viewport={{ once: true }}
           />
 
-          <div className="relative flex flex-col md:flex-row justify-between gap-10 md:gap-4">
+          {/* 2. Milestones Container (Higher Z-Index) */}
+          <div className="relative z-10 flex flex-col md:flex-row justify-between gap-10 md:gap-4">
             {MILESTONES.map((m, i) => (
               <motion.div
                 key={i}
@@ -169,11 +171,12 @@ function TimelineSection() {
                 transition={{ delay: 0.15 + i * 0.13 }}
                 viewport={{ once: true }}
               >
+                {/* Badge Wrapper: Added bg-navy-950 to hide the line behind it */}
                 <div
-                  className={`relative z-10 w-20 h-20 rounded-full border-2 flex-shrink-0 flex items-center justify-center md:mb-4 transition-all glass-card ${
+                  className={`relative z-20 w-20 h-20 rounded-full border-2 flex-shrink-0 flex items-center justify-center md:mb-4 transition-all glass-card bg-navy-950 ${
                     m.done
                       ? "border-gold-400 bg-gold-400/10 shadow-[0_0_24px_rgba(201,168,76,0.18)]"
-                      : "border-cream/10 bg-navy-900"
+                      : "border-cream/10"
                   }`}
                 >
                   <m.Icon
@@ -184,13 +187,15 @@ function TimelineSection() {
                       initial={{ scale: 0 }}
                       whileInView={{ scale: 1 }}
                       transition={{ delay: 0.45 + i * 0.13, type: "spring" }}
-                      className="absolute -top-1 -right-1 bg-navy-950 rounded-full p-0.5 text-emerald-400"
+                      className="absolute -top-1 -right-1 bg-navy-950 rounded-full p-0.5 text-emerald-400 z-30"
                     >
                       <CheckCircle2 className="w-5 h-5" />
                     </motion.div>
                   )}
                 </div>
-                <div className="flex flex-col items-start md:items-center text-left md:text-center">
+
+                {/* Text Content */}
+                <div className="flex flex-col items-start md:items-center text-left md:text-center relative z-20">
                   <p
                     className={`text-sm font-bold font-mono tracking-wide ${m.done ? "text-gold-400" : "text-cream/30"}`}
                   >
