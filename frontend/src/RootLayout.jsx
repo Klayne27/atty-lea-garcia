@@ -28,7 +28,7 @@ export default function RootLayout() {
       </main>
 
       <Footer />
-      <AdminView />
+      {/* <AdminView /> */}
     </div>
   );
 }
