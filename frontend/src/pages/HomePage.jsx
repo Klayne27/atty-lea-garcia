@@ -143,7 +143,7 @@ function TimelineSection() {
 
         <div className="mt-16 md:mt-24 relative">
           {/* 1. Background Lines (Lower Z-Index) */}
-          <div className="absolute left-[40px] top-0 bottom-0 w-px bg-gold-400/10 md:hidden z-0" />
+          <div className="absolute left-[40px] top-0 bottom-0 w-px bg-gold-400/10 md:hidden z-3" />
           <motion.div
             className="absolute left-[40px] top-0 w-px bg-gold-400 md:hidden z-0"
             initial={{ height: "0%" }}
@@ -155,7 +155,7 @@ function TimelineSection() {
           <motion.div
             className="absolute top-10 left-0 h-px bg-gold-400 hidden md:block z-0"
             initial={{ width: "0%" }}
-            whileInView={{ width: "75%" }}
+            whileInView={{ width: "62%" }}
             transition={{ duration: 1.6, ease: "easeInOut", delay: 0.4 }}
             viewport={{ once: true }}
           />
@@ -173,21 +173,21 @@ function TimelineSection() {
               >
                 {/* Badge Wrapper: Added bg-navy-950 to hide the line behind it */}
                 <div
-                  className={`relative z-20 w-20 h-20 rounded-full border-2 flex-shrink-0 flex items-center justify-center md:mb-4 transition-all glass-card bg-navy-950 ${
+                  className={`relative isolate z-20 w-20 h-20 rounded-full border-2 flex-shrink-0 flex items-center justify-center md:mb-4 transition-all ${
                     m.done
-                      ? "border-gold-400 bg-gold-400/10 shadow-[0_0_24px_rgba(201,168,76,0.18)]"
-                      : "border-cream/10"
+                      ? "border-gold-400 bg-[#0a1628] shadow-[0_0_24px_rgba(201,168,76,0.18)]"
+                      : "border-cream/10 bg-[#0a1628]"
                   }`}
                 >
                   <m.Icon
-                    className={`w-7 h-7 ${m.done ? "text-gold-400" : "text-cream/20"}`}
+                    className={`relative z-10 w-7 h-7 ${m.done ? "text-gold-400" : "text-cream/20"}`}
                   />
                   {m.done && (
                     <motion.div
                       initial={{ scale: 0 }}
                       whileInView={{ scale: 1 }}
                       transition={{ delay: 0.45 + i * 0.13, type: "spring" }}
-                      className="absolute -top-1 -right-1 bg-navy-950 rounded-full p-0.5 text-emerald-400 z-30"
+                      className="absolute -top-1 -right-1 bg-[#0a1628] rounded-full p-0.5 text-emerald-400 z-20"
                     >
                       <CheckCircle2 className="w-5 h-5" />
                     </motion.div>
