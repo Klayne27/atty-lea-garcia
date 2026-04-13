@@ -290,12 +290,12 @@ export default function CountdownPage() {
           ))}
           <button
             onClick={() => setStudyHoursToday(0)}
-            className="px-3.5 py-2 text-sm font-mono rounded-lg border border-white/10 text-cream/25 hover:text-red-400"
+            className="px-3.5 py-2 text-sm font-mono rounded-lg border border-white/10 text-cream/25 transition duration-200 hover:text-red-500 hover:border-red-500/50"
           >
             reset
           </button>
         </div>
-        <div className="h-2 rounded-full bg-navy-950/80 overflow-hidden">
+        <div className="relative h-6 rounded-full bg-navy-950/80 overflow-hidden border border-gold-400/10">
           <motion.div
             className="h-full rounded-full"
             style={{
@@ -306,6 +306,13 @@ export default function CountdownPage() {
             }}
             animate={{ width: `${Math.min(100, studyPct)}%` }}
           />
+
+          {/* Centered Text Overlay */}
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-cream drop-shadow-md">
+              {studyHoursToday} / {studyGoal} HOURS COMPLETED
+            </span>
+          </div>
         </div>
       </motion.div>
 
