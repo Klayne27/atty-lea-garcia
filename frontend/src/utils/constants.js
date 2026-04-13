@@ -25,7 +25,7 @@ export const NAV_ITEMS = [
   { to: "/latin", label: "Latin", icon: BookOpen },
   { to: "/vision", label: "Vision", icon: Star },
   { to: "/forgiveness", label: "Forgive", icon: Heart },
-  { to: "/objection", label: "Objection", icon: Volume2 },
+  // { to: "/objection", label: "Objection", icon: Volume2 },
   { to: "/amicus", label: "Amicus", icon: MessageSquare },
 ];
 

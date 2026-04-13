@@ -4,7 +4,7 @@ import CountdownPage from "./pages/CountdownPage";
 import DocketPage from "./pages/DocketPage";
 import ForgivenessPage from "./pages/ForgivenessPage";
 import LatinPage from "./pages/LatinPage";
-import ObjectionPage from "./pages/ObjectionPage";
+// import ObjectionPage from "./pages/ObjectionPage";
 import VisionPage from "./pages/VisionPage";
 import AmicusBriefPage from "./pages/AmicusBriefPage";
 import RootLayout from "./RootLayout";
@@ -24,7 +24,7 @@ export default function App() {
           <Route path="latin" element={<LatinPage />} />
           <Route path="vision" element={<VisionPage />} />
           <Route path="forgiveness" element={<ForgivenessPage />} />
-          <Route path="objection" element={<ObjectionPage />} />
+          {/* <Route path="objection" element={<ObjectionPage />} /> */}
           <Route path="amicus" element={<AmicusBriefPage />} />
         </Route>
       </Routes>

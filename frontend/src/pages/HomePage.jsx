@@ -4,7 +4,6 @@ import { Scale, CheckCircle2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import { NAV_ITEMS, MILESTONES, SITE_NAME, SITE_TAGLINE } from "../utils/constants";
 
-
 export default function HomePage() {
   const navigate = useNavigate();
   return (
@@ -18,12 +17,12 @@ export default function HomePage() {
 // ─── Hero ─────────────────────────────────────────────────────────────────────
 function HeroSection({ navigate }) {
   return (
-    <section className="relative min-h-[calc(100vh-3.5rem)] flex flex-col items-center justify-center overflow-hidden px-6">
+    <section className="relative min-h-[calc(100vh-3.5rem)] py-10 flex flex-col items-center justify-center overflow-hidden px-6">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_#1e3a5f_0%,_#0a1628_70%)]" />
       <div
         className="absolute inset-0 opacity-[0.035]"
         style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23c9a84c'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E")`,
         }}
       />
 
@@ -57,8 +56,6 @@ function HeroSection({ navigate }) {
             variants={{ hover: { boxShadow: "0 0 50px rgba(201,168,76,0.25)" } }}
           >
             <div className="w-full h-full bg-navy-800 flex flex-col items-center justify-center gap-3">
-              {/* <Scale className="w-14 h-14 text-gold-400/30" />
-              <p className="text-sm text-cream/30 font-mono">[ your photo ]</p> */}
               <img src={"/attylea.png"} />
             </div>
           </motion.div>
@@ -133,71 +130,78 @@ function HeroSection({ navigate }) {
   );
 }
 
-
-
 // ─── Timeline ─────────────────────────────────────────────────────────────────
 function TimelineSection() {
   return (
-    <section className="py-28 px-6 bg-navy-950">
-      <div className="max-w-3xl mx-auto">
+    <section className="py-20 md:py-28 px-6 bg-navy-950">
+      <div className="max-w-4xl mx-auto">
         <SectionHeader
           icon={Scale}
           title="The Journey"
           sub="From first lecture to the courtroom — the origin story"
         />
 
-        <div className="mt-20 relative">
-          <div className="absolute top-10 left-0 right-0 h-px bg-gold-400/10" />
+        <div className="mt-16 md:mt-24 relative">
+          <div className="absolute left-[40px] top-0 bottom-0 w-px bg-gold-400/10 md:hidden" />
           <motion.div
-            className="absolute top-10 left-0 h-px bg-gold-400"
+            className="absolute left-[40px] top-0 w-px bg-gold-400 md:hidden"
+            initial={{ height: "0%" }}
+            whileInView={{ height: "75%" }}
+            transition={{ duration: 1.6, ease: "easeInOut" }}
+            viewport={{ once: true }}
+          />
+          <div className="absolute top-10 left-0 right-0 h-px bg-gold-400/10 hidden md:block" />
+          <motion.div
+            className="absolute top-10 left-0 h-px bg-gold-400 hidden md:block"
             initial={{ width: "0%" }}
-            whileInView={{ width: "60%" }}
+            whileInView={{ width: "75%" }}
             transition={{ duration: 1.6, ease: "easeInOut", delay: 0.4 }}
             viewport={{ once: true }}
           />
 
-          <div className="relative flex justify-between">
+          <div className="relative flex flex-col md:flex-row justify-between gap-10 md:gap-4">
             {MILESTONES.map((m, i) => (
               <motion.div
                 key={i}
-                className="flex flex-col items-center"
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
+                className="flex flex-row md:flex-col items-center md:items-center gap-6 md:gap-0"
+                initial={{ opacity: 0, x: -20 }}
+                whileInView={{ opacity: 1, x: 0 }}
                 transition={{ delay: 0.15 + i * 0.13 }}
                 viewport={{ once: true }}
               >
                 <div
-                  className={`w-20 h-20 rounded-full border-2 flex items-center justify-center mb-4 transition-all glass-card ${
+                  className={`relative z-10 w-20 h-20 rounded-full border-2 flex-shrink-0 flex items-center justify-center md:mb-4 transition-all glass-card ${
                     m.done
                       ? "border-gold-400 bg-gold-400/10 shadow-[0_0_24px_rgba(201,168,76,0.18)]"
-                      : "border-cream/10"
+                      : "border-cream/10 bg-navy-900"
                   }`}
                 >
                   <m.Icon
                     className={`w-7 h-7 ${m.done ? "text-gold-400" : "text-cream/20"}`}
                   />
+                  {m.done && (
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      whileInView={{ scale: 1 }}
+                      transition={{ delay: 0.45 + i * 0.13, type: "spring" }}
+                      className="absolute -top-1 -right-1 bg-navy-950 rounded-full p-0.5 text-emerald-400"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                    </motion.div>
+                  )}
                 </div>
-                <p
-                  className={`text-xs font-bold font-mono tracking-wide ${m.done ? "text-gold-400" : "text-cream/30"}`}
-                >
-                  {m.label}
-                </p>
-                <p
-                  className={`text-xs mt-1 text-center max-w-[80px] leading-tight ${m.done ? "text-cream/50" : "text-cream/20"}`}
-                >
-                  {m.sub}
-                </p>
-                {m.done && (
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    whileInView={{ scale: 1 }}
-                    transition={{ delay: 0.45 + i * 0.13, type: "spring" }}
-                    viewport={{ once: true }}
-                    className="mt-2 text-emerald-400"
+                <div className="flex flex-col items-start md:items-center text-left md:text-center">
+                  <p
+                    className={`text-sm font-bold font-mono tracking-wide ${m.done ? "text-gold-400" : "text-cream/30"}`}
                   >
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                  </motion.div>
-                )}
+                    {m.label}
+                  </p>
+                  <p
+                    className={`text-xs mt-1 max-w-[160px] md:max-w-[100px] leading-tight ${m.done ? "text-cream/50" : "text-cream/20"}`}
+                  >
+                    {m.sub}
+                  </p>
+                </div>
               </motion.div>
             ))}
           </div>
