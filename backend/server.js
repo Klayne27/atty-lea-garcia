@@ -14,7 +14,7 @@ connectDB();
 
 // Middleware
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
-const allowedOrigins = ["http://localhost:5173", "https://atty-lea-garcia.netlify.app"];
+const allowedOrigins = ["http://localhost:5173", "https://atty-cha.netlify.app"];
 
 app.use(
   cors({
