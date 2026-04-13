@@ -38,7 +38,7 @@ app.use("/api", apiRoutes);
 
 app.get("/health", (req, res) => {
   res.json({
-    status: "⚖️ The Esquire Celebration Engine is in session",
+    status: "⚖️ The Attorney Celebration Engine is in session",
     timestamp: new Date().toISOString(),
     uptime: `${Math.floor(process.uptime())}s`,
   });
@@ -62,7 +62,7 @@ app.use((err, req, res, next) => {
 
 app.listen(PORT, () => {
   console.log(`\n⚖️  ════════════════════════════════════════`);
-  console.log(`⚖️   THE ESQUIRE CELEBRATION ENGINE`);
+  console.log(`⚖️   THE ATTORNEY CELEBRATION ENGINE`);
   console.log(`⚖️   Server running on port ${PORT}`);
   console.log(`⚖️   Environment: ${process.env.NODE_ENV || "development"}`);
   console.log(`⚖️  ════════════════════════════════════════\n`);
