@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useUIStore } from "../store/store";
+import { useUIStore, useCoffeeStore } from "../store/store";
 
 const API_BASE = import.meta.env.VITE_API_URL || "http://localhost:5001/api";
 
@@ -8,40 +8,40 @@ const fetcher = async (url, options = {}) => {
     headers: { "Content-Type": "application/json" },
     ...options,
   });
-  if (!res.ok) throw new Error(`API error: ${res.status}`);
+  if (!res.ok) {
+    // Surface the server error message when available
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message || `API error: ${res.status}`);
+  }
   return res.json();
 };
 
-// ─── Docket Hooks ──────────────────────────────────────────────────────────────
-export const useDocket = () => {
-  return useQuery({
+// ─── Docket ────────────────────────────────────────────────────────────────────
+export const useDocket = () =>
+  useQuery({
     queryKey: ["docket"],
     queryFn: () => fetcher("/docket"),
     select: (data) => data.docket,
     staleTime: 30000,
   });
-};
 
 export const useAddDocketItem = () => {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ title, priority }) =>
-      fetcher("/docket", {
-        method: "POST",
-        body: JSON.stringify({ title, priority }),
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["docket"] }),
+      fetcher("/docket", { method: "POST", body: JSON.stringify({ title, priority }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["docket"] }),
   });
 };
 
 export const useToggleDocketItem = () => {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => fetcher(`/docket/${id}`, { method: "PATCH" }),
     onMutate: async (id) => {
-      await queryClient.cancelQueries({ queryKey: ["docket"] });
-      const prev = queryClient.getQueryData(["docket"]);
-      queryClient.setQueryData(["docket"], (old) => ({
+      await qc.cancelQueries({ queryKey: ["docket"] });
+      const prev = qc.getQueryData(["docket"]);
+      qc.setQueryData(["docket"], (old) => ({
         ...old,
         docket: old?.docket?.map((item) =>
           item.id === id ? { ...item, completed: !item.completed } : item,
@@ -49,55 +49,87 @@ export const useToggleDocketItem = () => {
       }));
       return { prev };
     },
-    onError: (_, __, context) => {
-      queryClient.setQueryData(["docket"], context.prev);
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ["docket"] }),
+    onError: (_, __, ctx) => qc.setQueryData(["docket"], ctx.prev),
+    onSettled: () => qc.invalidateQueries({ queryKey: ["docket"] }),
   });
 };
 
 export const useDeleteDocketItem = () => {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => fetcher(`/docket/${id}`, { method: "DELETE" }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["docket"] }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["docket"] }),
   });
 };
 
-// ─── Stats Hooks ───────────────────────────────────────────────────────────────
-export const useStats = () => {
-  return useQuery({
+// ─── Stats ─────────────────────────────────────────────────────────────────────
+export const useStats = () =>
+  useQuery({
     queryKey: ["stats"],
     queryFn: () => fetcher("/stats"),
     select: (data) => data.stats,
     staleTime: 10000,
   });
-};
 
 export const useUpdateCoffeeCredits = () => {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: (credits) =>
-      fetcher("/stats/coffee", {
-        method: "PATCH",
-        body: JSON.stringify({ credits }),
-      }),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["stats"] }),
+      fetcher("/stats/coffee", { method: "PATCH", body: JSON.stringify({ credits }) }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["stats"] }),
   });
 };
 
 export const useGrantForgiveness = () => {
-  const queryClient = useQueryClient();
+  const qc = useQueryClient();
   return useMutation({
     mutationFn: () => fetcher("/stats/forgiveness", { method: "POST" }),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["stats"] });
-      queryClient.invalidateQueries({ queryKey: ["interactions"] });
+      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: ["interactions"] });
     },
   });
 };
 
-// ─── Interaction Hook ──────────────────────────────────────────────────────────
+// ─── Coffee Claim ──────────────────────────────────────────────────────────────
+// Calls POST /api/stats/coffee/claim, then:
+//   • Syncs the returned coffeeCredits back into the Zustand timer store
+//   • Invalidates the ["stats"] cache so the UI reflects the new history
+export const useClaimCoffee = () => {
+  const qc = useQueryClient();
+  const setTotalCredits = useCoffeeStore((s) => s.setTotalCredits);
+
+  return useMutation({
+    mutationFn: ({ label, emoji }) =>
+      fetcher("/stats/coffee/claim", {
+        method: "POST",
+        body: JSON.stringify({ label, emoji }),
+      }),
+
+    // Optimistic update: immediately deduct from local store so the UI reacts
+    // instantly without waiting for the network round-trip.
+    onMutate: async ({ label }) => {
+      const prev = useCoffeeStore.getState().totalCreditsEarned;
+      setTotalCredits(Math.max(0, prev - 10));
+      return { prev };
+    },
+
+    // If the server rejects the claim (e.g. race condition), roll back.
+    onError: (_, __, ctx) => {
+      if (ctx?.prev !== undefined) setTotalCredits(ctx.prev);
+    },
+
+    // On success, use the authoritative server value (not local math).
+    onSuccess: (data) => {
+      setTotalCredits(data.coffeeCredits);
+      // Refresh the full stats object so claimHistory, claimedCups are fresh
+      qc.invalidateQueries({ queryKey: ["stats"] });
+      qc.invalidateQueries({ queryKey: ["admin-summary"] });
+    },
+  });
+};
+
+// ─── Interactions ──────────────────────────────────────────────────────────────
 export const useLogInteraction = () => {
   const sessionId = useUIStore((s) => s.sessionId);
   return useMutation({
@@ -109,12 +141,11 @@ export const useLogInteraction = () => {
   });
 };
 
-// ─── Admin Hook ────────────────────────────────────────────────────────────────
-export const useAdminSummary = () => {
-  return useQuery({
+// ─── Admin ─────────────────────────────────────────────────────────────────────
+export const useAdminSummary = () =>
+  useQuery({
     queryKey: ["admin-summary"],
     queryFn: () => fetcher("/admin/summary"),
     select: (data) => data.summary,
     staleTime: 5000,
   });
-};

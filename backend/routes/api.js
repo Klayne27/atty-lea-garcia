@@ -5,18 +5,18 @@ import Stats from "../models/Stats.js";
 
 const router = express.Router();
 
-// Helper: Get or create stats doc
+const CREDITS_PER_CUP = 10;
+
+// ─── Helper ────────────────────────────────────────────────────────────────────
 const getStats = async () => {
-  let stats = await Stats.findOne({ userId: "future-attorney-1" });
-  if (!stats) {
-    stats = await Stats.create({ userId: "future-attorney-1" });
-  }
+  let stats = await Stats.findOne({ userId: "future-attorney-cha" });
+  if (!stats) stats = await Stats.create({ userId: "future-attorney-cha" });
   return stats;
 };
 
 // ─── INTERACTIONS ──────────────────────────────────────────────────────────────
 
-// POST /api/interactions - Log an interaction
+// POST /api/interactions
 router.post("/interactions", async (req, res) => {
   try {
     const { type, metadata, sessionId } = req.body;
@@ -28,9 +28,7 @@ router.post("/interactions", async (req, res) => {
       timestamp: new Date(),
     });
 
-    // Side effects based on type
     const stats = await getStats();
-
     if (type === "PAGE_VISIT") {
       stats.totalPageVisits += 1;
       stats.lastVisit = new Date();
@@ -42,7 +40,6 @@ router.post("/interactions", async (req, res) => {
       stats.forgivenessStatus = "GRANTED";
       stats.forgivenessGrantedAt = new Date();
     }
-
     await stats.save();
 
     res.status(201).json({ success: true, interaction });
@@ -52,28 +49,25 @@ router.post("/interactions", async (req, res) => {
   }
 });
 
-// GET /api/interactions - Get all interactions (admin)
+// GET /api/interactions
 router.get("/interactions", async (req, res) => {
   try {
     const { type, limit = 50, skip = 0 } = req.query;
     const filter = type ? { type } : {};
-
     const interactions = await Interaction.find(filter)
       .sort({ timestamp: -1 })
       .limit(parseInt(limit))
       .skip(parseInt(skip));
-
     const total = await Interaction.countDocuments(filter);
-
     res.json({ success: true, interactions, total });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// ─── DOCKET ──────────────────────────────────────────────────────────────────
+// ─── DOCKET ───────────────────────────────────────────────────────────────────
 
-// GET /api/docket - Get the docket
+// GET /api/docket
 router.get("/docket", async (req, res) => {
   try {
     const stats = await getStats();
@@ -83,12 +77,11 @@ router.get("/docket", async (req, res) => {
   }
 });
 
-// POST /api/docket - Add a docket item
+// POST /api/docket
 router.post("/docket", async (req, res) => {
   try {
     const { title, priority } = req.body;
     const stats = await getStats();
-
     const newItem = {
       id: uuidv4(),
       title,
@@ -96,34 +89,27 @@ router.post("/docket", async (req, res) => {
       completed: false,
       priority: priority || "MEDIUM",
     };
-
     stats.docket.push(newItem);
     await stats.save();
-
     await Interaction.create({
       type: "DOCKET_ITEM_ADDED",
       metadata: { title, itemId: newItem.id },
     });
-
     res.status(201).json({ success: true, item: newItem, docket: stats.docket });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// PATCH /api/docket/:id - Toggle docket item
+// PATCH /api/docket/:id
 router.patch("/docket/:id", async (req, res) => {
   try {
     const stats = await getStats();
     const item = stats.docket.find((d) => d.id === req.params.id);
-
-    if (!item) {
-      return res.status(404).json({ success: false, message: "Item not found" });
-    }
+    if (!item) return res.status(404).json({ success: false, message: "Item not found" });
 
     item.completed = !item.completed;
     item.completedAt = item.completed ? new Date() : null;
-
     await stats.save();
 
     if (item.completed) {
@@ -132,14 +118,13 @@ router.patch("/docket/:id", async (req, res) => {
         metadata: { title: item.title, itemId: item.id },
       });
     }
-
     res.json({ success: true, item, docket: stats.docket });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// DELETE /api/docket/:id - Remove docket item
+// DELETE /api/docket/:id
 router.delete("/docket/:id", async (req, res) => {
   try {
     const stats = await getStats();
@@ -151,9 +136,9 @@ router.delete("/docket/:id", async (req, res) => {
   }
 });
 
-// ─── STATS ────────────────────────────────────────────────────────────────────
+// ─── STATS ─────────────────────────────────────────────────────────────────────
 
-// GET /api/stats - Get stats
+// GET /api/stats
 router.get("/stats", async (req, res) => {
   try {
     const stats = await getStats();
@@ -163,7 +148,7 @@ router.get("/stats", async (req, res) => {
   }
 });
 
-// PATCH /api/stats/coffee - Update coffee credits
+// PATCH /api/stats/coffee  —  raw credit sync (used by timer stop)
 router.patch("/stats/coffee", async (req, res) => {
   try {
     const { credits } = req.body;
@@ -176,7 +161,88 @@ router.patch("/stats/coffee", async (req, res) => {
   }
 });
 
-// POST /api/stats/forgiveness - Grant forgiveness
+// ─── COFFEE CLAIM ─────────────────────────────────────────────────────────────
+
+// POST /api/stats/coffee/claim
+// Body: { label: string, emoji: string }
+// Deducts CREDITS_PER_CUP from coffeeCredits, appends to coffeeClaimHistory,
+// and logs a COFFEE_CLAIMED Interaction — all in one atomic operation.
+router.post("/stats/coffee/claim", async (req, res) => {
+  try {
+    const { label = "Classic Espresso", emoji = "☕" } = req.body;
+    const stats = await getStats();
+
+    // Guard: enough credits?
+    if (stats.coffeeCredits < CREDITS_PER_CUP) {
+      return res.status(400).json({
+        success: false,
+        message: `Not enough credits. Need ${CREDITS_PER_CUP}, have ${stats.coffeeCredits}.`,
+        coffeeCredits: stats.coffeeCredits,
+      });
+    }
+
+    // Deduct and increment
+    stats.coffeeCredits -= CREDITS_PER_CUP;
+    stats.claimedCups = (stats.claimedCups || 0) + 1;
+
+    const claim = {
+      id: `claim-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      claimedAt: new Date(),
+      creditsSpent: CREDITS_PER_CUP,
+      label,
+      emoji,
+      cupNumber: stats.claimedCups,
+    };
+
+    // Prepend so history is newest-first
+    stats.coffeeClaimHistory.unshift(claim);
+    await stats.save();
+
+    // Log as a first-class interaction so it shows in the admin panel
+    await Interaction.create({
+      type: "COFFEE_CLAIMED",
+      metadata: {
+        drink: label,
+        emoji,
+        cupNumber: stats.claimedCups,
+        creditsSpent: CREDITS_PER_CUP,
+        remainingCredits: stats.coffeeCredits,
+      },
+    });
+
+    res.status(201).json({
+      success: true,
+      claim,
+      coffeeCredits: stats.coffeeCredits,
+      claimedCups: stats.claimedCups,
+      message: `Enjoy your ${label}. Well earned, Counselor.`,
+    });
+  } catch (error) {
+    console.error("Claim error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// GET /api/stats/coffee/claims  —  paginated claim history
+router.get("/stats/coffee/claims", async (req, res) => {
+  try {
+    const { limit = 20 } = req.query;
+    const stats = await getStats();
+    const history = stats.coffeeClaimHistory.slice(0, parseInt(limit));
+    res.json({
+      success: true,
+      claimedCups: stats.claimedCups,
+      history,
+      total: stats.coffeeClaimHistory.length,
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ─── FORGIVENESS ──────────────────────────────────────────────────────────────
+
+// POST /api/stats/forgiveness
 router.post("/stats/forgiveness", async (req, res) => {
   try {
     const stats = await getStats();
@@ -199,33 +265,35 @@ router.post("/stats/forgiveness", async (req, res) => {
   }
 });
 
-// ─── ADMIN VIEW ───────────────────────────────────────────────────────────────
+// ─── ADMIN ────────────────────────────────────────────────────────────────────
 
-// GET /api/admin/summary - Full summary for dev view
+// GET /api/admin/summary
 router.get("/admin/summary", async (req, res) => {
   try {
     const stats = await getStats();
 
-    // Aggregate interaction counts by type
     const interactionCounts = await Interaction.aggregate([
       { $group: { _id: "$type", count: { $sum: 1 } } },
       { $sort: { count: -1 } },
     ]);
 
-    // Recent interactions
     const recentInteractions = await Interaction.find().sort({ timestamp: -1 }).limit(20);
 
-    // Objection timeline
     const objectionTimeline = await Interaction.find({ type: "OBJECTION_CLICKED" })
       .sort({ timestamp: -1 })
       .limit(10)
       .select("timestamp metadata");
 
-    // Visit timestamps
     const visitTimestamps = await Interaction.find({ type: "PAGE_VISIT" })
       .sort({ timestamp: -1 })
       .limit(10)
       .select("timestamp sessionId");
+
+    // Coffee claims for the admin panel
+    const coffeeClaimTimeline = await Interaction.find({ type: "COFFEE_CLAIMED" })
+      .sort({ timestamp: -1 })
+      .limit(10)
+      .select("timestamp metadata");
 
     const completedDocket = stats.docket.filter((d) => d.completed).length;
     const totalDocket = stats.docket.length;
@@ -237,6 +305,7 @@ router.get("/admin/summary", async (req, res) => {
           totalPageVisits: stats.totalPageVisits,
           totalObjectionClicks: stats.totalObjectionClicks,
           coffeeCredits: stats.coffeeCredits,
+          claimedCups: stats.claimedCups,
           forgivenessStatus: stats.forgivenessStatus,
           forgivenessGrantedAt: stats.forgivenessGrantedAt,
           lastVisit: stats.lastVisit,
@@ -246,6 +315,7 @@ router.get("/admin/summary", async (req, res) => {
         recentInteractions,
         objectionTimeline,
         visitTimestamps,
+        coffeeClaimTimeline,
         docket: stats.docket,
       },
     });

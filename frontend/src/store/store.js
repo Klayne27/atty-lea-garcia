@@ -1,7 +1,12 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
+// 1 credit = 15 minutes (900 seconds) of billable work
+const SECONDS_PER_CREDIT = 900;
+
 // ─── Coffee Timer Store ────────────────────────────────────────────────────────
+// Owns: the running timer + the local credit total (synced from DB on mount).
+// Does NOT own claim history — that now lives exclusively in MongoDB (Stats.coffeeClaimHistory).
 export const useCoffeeStore = create(
   persist(
     (set, get) => ({
@@ -18,20 +23,19 @@ export const useCoffeeStore = create(
         set({ isRunning: true, intervalId: id });
       },
 
-      // BUG FIX: stopTimer now returns the NEW total (not just delta)
-      // so CoffeePage doesn't double-count by adding to stale totalCreditsEarned
+      // Returns the new credit total so CoffeePage can pass it straight to the API.
       stopTimer: () => {
         const { intervalId, elapsedSeconds, totalCreditsEarned } = get();
         if (intervalId) clearInterval(intervalId);
-        const newCredits = Math.floor(elapsedSeconds / 300);
-        const newTotal = totalCreditsEarned + newCredits;
+        const earned = Math.floor(elapsedSeconds / SECONDS_PER_CREDIT);
+        const newTotal = totalCreditsEarned + earned;
         set({
           isRunning: false,
           intervalId: null,
           totalCreditsEarned: newTotal,
           elapsedSeconds: 0,
         });
-        return newTotal; // return NEW TOTAL not delta
+        return newTotal;
       },
 
       resetTimer: () => {
@@ -40,10 +44,12 @@ export const useCoffeeStore = create(
         set({ isRunning: false, elapsedSeconds: 0, intervalId: null });
       },
 
+      // Called on mount (hydrate from DB) and by useClaimCoffee (sync server value).
       setTotalCredits: (credits) => set({ totalCreditsEarned: credits }),
     }),
     {
       name: "coffee-timer-storage",
+      // Only persist the credit balance locally — claim history lives in the DB.
       partialize: (state) => ({ totalCreditsEarned: state.totalCreditsEarned }),
     },
   ),
@@ -60,8 +66,7 @@ export const useUIStore = create(
 
       grantForgiveness: () => set({ forgivenessGranted: true }),
       unlockAdminView: () => set({ adminViewUnlocked: true }),
-      incrementObjection: () =>
-        set((state) => ({ objectionCount: state.objectionCount + 1 })),
+      incrementObjection: () => set((s) => ({ objectionCount: s.objectionCount + 1 })),
       getSessionId: () => get().sessionId,
     }),
     {
@@ -77,16 +82,9 @@ export const useUIStore = create(
 // ─── Flashcard Store ──────────────────────────────────────────────────────────
 export const useFlashcardStore = create((set) => ({
   currentIndex: 0,
-
-  nextCard: (total) =>
-    set((state) => ({ currentIndex: (state.currentIndex + 1) % total })),
-
+  nextCard: (total) => set((s) => ({ currentIndex: (s.currentIndex + 1) % total })),
   prevCard: (total) =>
-    set((state) => ({
-      currentIndex: (state.currentIndex - 1 + total) % total,
-    })),
-
-  // BUG FIX: added setIndex — LatinPage calls this but it was missing
+    set((s) => ({ currentIndex: (s.currentIndex - 1 + total) % total })),
   setIndex: (i) => set({ currentIndex: i }),
 }));
 
@@ -94,5 +92,5 @@ export const useFlashcardStore = create((set) => ({
 export const useAmicusStore = create((set) => ({
   briefs: [],
   setBriefs: (briefs) => set({ briefs }),
-  addBrief: (brief) => set((state) => ({ briefs: [brief, ...state.briefs] })),
+  addBrief: (brief) => set((s) => ({ briefs: [brief, ...s.briefs] })),
 }));

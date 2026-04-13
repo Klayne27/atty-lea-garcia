@@ -9,10 +9,12 @@ import VisionPage from "./pages/VisionPage";
 import AmicusBriefPage from "./pages/AmicusBriefPage";
 import RootLayout from "./RootLayout";
 import HomePage from "./pages/HomePage";
+import ScrollToTop from "./utils/ScrollToTop";
 
 export default function App() {
   return (
     <BrowserRouter>
+      <ScrollToTop />
       <Routes>
         <Route element={<RootLayout />}>
           <Route index element={<HomePage />} />

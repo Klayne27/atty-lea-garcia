@@ -8,7 +8,7 @@ export default function Navigation() {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-40 glass-nav border-b border-gold-400/10">
+    <nav className="fixed top-0 left-0 right-0 z-[1001] glass-nav border-b border-gold-400/10">
       <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-2.5 group">
@@ -42,7 +42,16 @@ export default function Navigation() {
                     <motion.div
                       layoutId="nav-active"
                       className="absolute inset-0 rounded-lg bg-gold-400/10 border border-gold-400/20"
-                      transition={{ type: "spring", stiffness: 380, damping: 32 }}
+                      // Add this to prevent it from inheriting parent transitions
+                      // that might be causing it to fly in from odd angles
+                      initial={false}
+                      transition={{
+                        type: "spring",
+                        stiffness: 380,
+                        damping: 32,
+                        // Ensure layout changes are handled smoothly
+                        layout: { duration: 0.2 },
+                      }}
                     />
                   )}
                 </>

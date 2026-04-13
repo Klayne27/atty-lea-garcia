@@ -1,14 +1,29 @@
 import { motion } from "framer-motion";
 
-export default function PageWrapper({ children, wide = false }) {
+// components/PageWrapper.jsx
+export default function PageWrapper({ children, wide = false, background }) {
   return (
     <motion.div
-      className="min-h-[calc(100vh-3.5rem)] py-20 px-6"
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.35, ease: "easeOut" }}
+      className="relative min-h-[calc(100vh-3.5rem)]"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
     >
-      <div className={`mx-auto ${wide ? "max-w-4xl" : "max-w-2xl"}`}>{children}</div>
+      {/* 1. Full-bleed background layer */}
+      <div className="absolute inset-0 z-0 overflow-hidden">{background}</div>
+
+      {/* 2. Constrained content layer */}
+      <div
+        className={`relative z-10 mx-auto py-20 px-6 ${wide ? "max-w-4xl" : "max-w-2xl"}`}
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: "easeOut", delay: 0.1 }}
+        >
+          {children}
+        </motion.div>
+      </div>
     </motion.div>
   );
 }

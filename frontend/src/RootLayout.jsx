@@ -18,7 +18,7 @@ export default function RootLayout() {
 
   return (
     <div className="min-h-screen bg-navy-950 font-sans">
-      {/* ── Grain / paper-texture overlay ── */}
+      {/* Paper-grain texture overlay */}
       <div className="grain-overlay" aria-hidden="true" />
 
       <Navigation />

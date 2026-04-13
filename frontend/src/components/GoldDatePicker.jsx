@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft, ChevronRight, CalendarDays, X } from "lucide-react";
+import { createPortal } from "react-dom";
 
 const MONTHS = [
   "January",
@@ -35,6 +36,7 @@ export default function GoldDatePicker({
   minDate,
 }) {
   const [open, setOpen] = useState(false);
+  const [coords, setCoords] = useState({ top: 0, left: 0, width: 0 });
   const today = new Date();
 
   const parsed = value ? new Date(value + "T00:00:00") : null;
@@ -44,15 +46,23 @@ export default function GoldDatePicker({
   const [mode, setMode] = useState("days"); // "days" | "months" | "years"
 
   const containerRef = useRef(null);
+  const calendarRef = useRef(null);
 
   // Close on outside click
   useEffect(() => {
     const handler = (e) => {
-      if (containerRef.current && !containerRef.current.contains(e.target)) {
+      const isInsideTrigger =
+        containerRef.current && containerRef.current.contains(e.target);
+
+      const isInsideCalendar =
+        calendarRef.current && calendarRef.current.contains(e.target);
+
+      if (!isInsideTrigger && !isInsideCalendar) {
         setOpen(false);
         setMode("days");
       }
     };
+
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
   }, []);
@@ -118,6 +128,19 @@ export default function GoldDatePicker({
     );
   };
 
+  const handleOpen = () => {
+    if (containerRef.current) {
+      const rect = containerRef.current.getBoundingClientRect();
+      setCoords({
+        top: rect.bottom + window.scrollY, // Position right below the button
+        left: rect.left + window.scrollX,
+        width: rect.width,
+      });
+    }
+    setOpen(!open);
+    setMode("days");
+  };
+
   // Year range for year picker
   const yearRange = [];
   for (let y = viewYear - 6; y <= viewYear + 6; y++) yearRange.push(y);
@@ -131,14 +154,11 @@ export default function GoldDatePicker({
     : "";
 
   return (
-    <div ref={containerRef} className="relative z-50">
+    <div ref={containerRef} className="relative z-[1000]">
       {/* Trigger */}
       <button
         type="button"
-        onClick={() => {
-          setOpen((o) => !o);
-          setMode("days");
-        }}
+        onClick={handleOpen}
         className={`w-full flex items-center justify-between gap-3 px-5 py-4 rounded-xl border text-left transition-all focus:outline-none ${
           open
             ? "border-gold-400/60 bg-navy-800"
@@ -166,85 +186,94 @@ export default function GoldDatePicker({
       </button>
 
       {/* Dropdown Calendar */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.98 }}
-            transition={{ duration: 0.18 }}
-            className="absolute z-[1001] mt-2 w-full sm:w-[340px] left-0 bg-navy-900 border border-gold-400/30 rounded-2xl overflow-hidden shadow-2xl shadow-black/50"
-          >
-            {/* Header */}
-            <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gold-400/10">
-              <button
-                onClick={prevMonth}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-cream/40 hover:text-gold-400 hover:bg-gold-400/10 transition-colors"
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <motion.div
+                ref={calendarRef}
+                initial={{ opacity: 0, y: -6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                style={{
+                  position: "absolute",
+                  top: coords.top + 8, // 8px gap
+                  left: coords.left,
+                  width: Math.max(coords.width, 340), // Ensure it's at least 340px
+                  zIndex: 9999, // High z-index on the portal level
+                }}
+                className="bg-navy-900 border border-gold-400/30 rounded-2xl overflow-hidden shadow-2xl shadow-black/80"
               >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
+                {/* Header */}
+                <div className="flex items-center justify-between px-5 pt-5 pb-3 border-b border-gold-400/10">
+                  <button
+                    onClick={prevMonth}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-cream/40 hover:text-gold-400 hover:bg-gold-400/10 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
 
-              <div className="flex items-center gap-2">
-                {/* Month button */}
-                <button
-                  onClick={() => setMode(mode === "months" ? "days" : "months")}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-display font-bold tracking-wide transition-colors ${
-                    mode === "months"
-                      ? "text-gold-400 bg-gold-400/20"
-                      : "text-cream hover:text-gold-400 hover:bg-gold-400/10"
-                  }`}
-                >
-                  {MONTHS[viewMonth]}
-                </button>
-
-                {/* Year button */}
-                <button
-                  onClick={() => setMode(mode === "years" ? "days" : "years")}
-                  className={`px-3 py-1.5 rounded-lg text-sm font-mono font-bold transition-colors ${
-                    mode === "years"
-                      ? "text-gold-400 bg-gold-400/20"
-                      : "text-cream hover:text-gold-400 hover:bg-gold-400/10"
-                  }`}
-                >
-                  {viewYear}
-                </button>
-              </div>
-
-              <button
-                onClick={nextMonth}
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-cream/40 hover:text-gold-400 hover:bg-gold-400/10 transition-colors"
-              >
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Day headers */}
-            {mode === "days" && (
-              <div className="px-4 pt-4">
-                <div className="grid grid-cols-7 mb-2">
-                  {DAYS.map((d) => (
-                    <div
-                      key={d}
-                      className="text-center text-xs font-mono text-cream/25 py-1"
+                  <div className="flex items-center gap-2">
+                    {/* Month button */}
+                    <button
+                      onClick={() => setMode(mode === "months" ? "days" : "months")}
+                      className={`px-3 py-1.5 rounded-lg text-sm font-display font-bold tracking-wide transition-colors ${
+                        mode === "months"
+                          ? "text-gold-400 bg-gold-400/20"
+                          : "text-cream hover:text-gold-400 hover:bg-gold-400/10"
+                      }`}
                     >
-                      {d}
-                    </div>
-                  ))}
+                      {MONTHS[viewMonth]}
+                    </button>
+
+                    {/* Year button */}
+                    <button
+                      onClick={() => setMode(mode === "years" ? "days" : "years")}
+                      className={`px-3 py-1.5 rounded-lg text-sm font-mono font-bold transition-colors ${
+                        mode === "years"
+                          ? "text-gold-400 bg-gold-400/20"
+                          : "text-cream hover:text-gold-400 hover:bg-gold-400/10"
+                      }`}
+                    >
+                      {viewYear}
+                    </button>
+                  </div>
+
+                  <button
+                    onClick={nextMonth}
+                    className="w-8 h-8 flex items-center justify-center rounded-lg text-cream/40 hover:text-gold-400 hover:bg-gold-400/10 transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
                 </div>
 
-                {/* Day cells */}
-                <div className="grid grid-cols-7 gap-y-1 pb-4">
-                  {cells.map((day, idx) => {
-                    const selected = isDaySelected(day);
-                    const disabled = isDayDisabled(day);
-                    const todayCell = isToday(day);
-                    return (
-                      <div key={idx} className="flex items-center justify-center">
-                        {day ? (
-                          <button
-                            onClick={() => !disabled && selectDay(day)}
-                            disabled={disabled}
-                            className={`w-9 h-9 rounded-full text-sm font-mono transition-all focus:outline-none
+                {/* Day headers */}
+                {mode === "days" && (
+                  <div className="px-4 pt-4">
+                    <div className="grid grid-cols-7 mb-2">
+                      {DAYS.map((d) => (
+                        <div
+                          key={d}
+                          className="text-center text-xs font-mono text-cream/25 py-1"
+                        >
+                          {d}
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Day cells */}
+                    <div className="grid grid-cols-7 gap-y-1 pb-4">
+                      {cells.map((day, idx) => {
+                        const selected = isDaySelected(day);
+                        const disabled = isDayDisabled(day);
+                        const todayCell = isToday(day);
+                        return (
+                          <div key={idx} className="flex items-center justify-center">
+                            {day ? (
+                              <button
+                                onClick={() => !disabled && selectDay(day)}
+                                disabled={disabled}
+                                className={`w-9 h-9 rounded-full text-sm font-mono transition-all focus:outline-none
                               ${
                                 selected
                                   ? "bg-gold-400 text-navy-950 font-bold"
@@ -254,70 +283,72 @@ export default function GoldDatePicker({
                                       ? "text-gold-400 border border-gold-400/40 hover:bg-gold-400/20"
                                       : "text-cream/70 hover:bg-gold-400/20 hover:text-cream"
                               }`}
-                          >
-                            {day}
-                          </button>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                              >
+                                {day}
+                              </button>
+                            ) : null}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Month picker */}
+                {mode === "months" && (
+                  <div className="grid grid-cols-3 gap-2 p-4">
+                    {MONTHS.map((m, i) => (
+                      <button
+                        key={m}
+                        onClick={() => {
+                          setViewMonth(i);
+                          setMode("days");
+                        }}
+                        className={`py-2.5 rounded-xl text-sm font-serif transition-colors ${
+                          i === viewMonth
+                            ? "bg-gold-400 text-navy-950 font-bold"
+                            : "text-cream/60 hover:bg-gold-400/20 hover:text-cream"
+                        }`}
+                      >
+                        {m.slice(0, 3)}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Year picker */}
+                {mode === "years" && (
+                  <div className="grid grid-cols-4 gap-2 p-4">
+                    {yearRange.map((y) => (
+                      <button
+                        key={y}
+                        onClick={() => {
+                          setViewYear(y);
+                          setMode("days");
+                        }}
+                        className={`py-2.5 rounded-xl text-sm font-mono transition-colors ${
+                          y === viewYear
+                            ? "bg-gold-400 text-navy-950 font-bold"
+                            : "text-cream/60 hover:bg-gold-400/20 hover:text-cream"
+                        }`}
+                      >
+                        {y}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {/* Footer hint */}
+                <div className="px-5 pb-4">
+                  <p className="text-cream/20 text-xs font-mono text-center">
+                    {MONTHS[viewMonth]} {viewYear}
+                  </p>
                 </div>
-              </div>
+              </motion.div>
             )}
-
-            {/* Month picker */}
-            {mode === "months" && (
-              <div className="grid grid-cols-3 gap-2 p-4">
-                {MONTHS.map((m, i) => (
-                  <button
-                    key={m}
-                    onClick={() => {
-                      setViewMonth(i);
-                      setMode("days");
-                    }}
-                    className={`py-2.5 rounded-xl text-sm font-serif transition-colors ${
-                      i === viewMonth
-                        ? "bg-gold-400 text-navy-950 font-bold"
-                        : "text-cream/60 hover:bg-gold-400/20 hover:text-cream"
-                    }`}
-                  >
-                    {m.slice(0, 3)}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Year picker */}
-            {mode === "years" && (
-              <div className="grid grid-cols-4 gap-2 p-4">
-                {yearRange.map((y) => (
-                  <button
-                    key={y}
-                    onClick={() => {
-                      setViewYear(y);
-                      setMode("days");
-                    }}
-                    className={`py-2.5 rounded-xl text-sm font-mono transition-colors ${
-                      y === viewYear
-                        ? "bg-gold-400 text-navy-950 font-bold"
-                        : "text-cream/60 hover:bg-gold-400/20 hover:text-cream"
-                    }`}
-                  >
-                    {y}
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {/* Footer hint */}
-            <div className="px-5 pb-4">
-              <p className="text-cream/20 text-xs font-mono text-center">
-                {MONTHS[viewMonth]} {viewYear}
-              </p>
-            </div>
-          </motion.div>
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </div>
   );
 }

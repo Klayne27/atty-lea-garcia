@@ -57,8 +57,9 @@ function HeroSection({ navigate }) {
             variants={{ hover: { boxShadow: "0 0 50px rgba(201,168,76,0.25)" } }}
           >
             <div className="w-full h-full bg-navy-800 flex flex-col items-center justify-center gap-3">
-              <Scale className="w-14 h-14 text-gold-400/30" />
-              <p className="text-sm text-cream/30 font-mono">[ your photo ]</p>
+              {/* <Scale className="w-14 h-14 text-gold-400/30" />
+              <p className="text-sm text-cream/30 font-mono">[ your photo ]</p> */}
+              <img src={"/attylea.png"} />
             </div>
           </motion.div>
           <div className="absolute -inset-2 rounded-full border border-gold-400/20" />
@@ -75,13 +76,13 @@ function HeroSection({ navigate }) {
         </motion.p>
 
         <motion.h1
-          className="font-display text-6xl md:text-8xl text-cream font-bold leading-none mb-4"
+          className="font-display text-4xl md:text-8xl text-cream font-bold leading-none mb-4"
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 1.0, duration: 0.8 }}
         >
-          Future
-          <span className="block text-gold-400">Counselor</span>
+          Future Attorney
+          <span className="block text-gold-400">Cha</span>
         </motion.h1>
 
         <motion.p

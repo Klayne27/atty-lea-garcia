@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 
+// ─── Sub-schemas ──────────────────────────────────────────────────────────────
+
 const DocketItemSchema = new mongoose.Schema({
   id: { type: String, required: true },
   title: { type: String, required: true },
@@ -14,34 +16,41 @@ const DocketItemSchema = new mongoose.Schema({
   createdAt: { type: Date, default: Date.now },
 });
 
+// Each redeemed coffee cup — stored directly on the Stats document so the
+// full claim history is one query away, no join needed.
+const CoffeeClaimSchema = new mongoose.Schema({
+  id: { type: String, required: true },
+  claimedAt: { type: Date, default: Date.now },
+  creditsSpent: { type: Number, default: 10 },
+  label: { type: String, required: true }, // drink name
+  emoji: { type: String, default: "☕" }, // optional emoji stored for display
+  cupNumber: { type: Number, required: true }, // running cup count for this user
+});
+
+// ─── Stats schema ─────────────────────────────────────────────────────────────
+
 const StatsSchema = new mongoose.Schema(
   {
-    userId: {
-      type: String,
-      default: "future-attorney-1",
-      unique: true,
-    },
-    coffeeCredits: {
-      type: Number,
-      default: 0,
-    },
+    userId: { type: String, default: "future-attorney-cha", unique: true },
+
+    // ── Coffee ──────────────────────────────────────────────────────────────
+    coffeeCredits: { type: Number, default: 0 },
+    claimedCups: { type: Number, default: 0 }, // total cups ever redeemed
+    coffeeClaimHistory: { type: [CoffeeClaimSchema], default: [] },
+
+    // ── Forgiveness ──────────────────────────────────────────────────────────
     forgivenessStatus: {
       type: String,
       enum: ["PENDING", "GRANTED", "APPEALED"],
       default: "PENDING",
     },
-    forgivenessGrantedAt: {
-      type: Date,
-      default: null,
-    },
-    totalObjectionClicks: {
-      type: Number,
-      default: 0,
-    },
-    totalPageVisits: {
-      type: Number,
-      default: 0,
-    },
+    forgivenessGrantedAt: { type: Date, default: null },
+
+    // ── Counters ──────────────────────────────────────────────────────────────
+    totalObjectionClicks: { type: Number, default: 0 },
+    totalPageVisits: { type: Number, default: 0 },
+
+    // ── Docket ────────────────────────────────────────────────────────────────
     docket: {
       type: [DocketItemSchema],
       default: [
@@ -89,10 +98,8 @@ const StatsSchema = new mongoose.Schema(
         },
       ],
     },
-    lastVisit: {
-      type: Date,
-      default: null,
-    },
+
+    lastVisit: { type: Date, default: null },
   },
   { timestamps: true },
 );
