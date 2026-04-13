@@ -31,6 +31,7 @@ export default function RootLayout() {
         <AdminView />
         {/* Persistent floating player — renders above everything, survives page changes */}
         <FloatingPlayer />
+        {/* <AdminView /> */}
       </div>
     </MusicProvider>
   );
