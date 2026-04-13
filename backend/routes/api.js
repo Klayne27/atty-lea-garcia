@@ -2,6 +2,7 @@ import express from "express";
 import { v4 as uuidv4 } from "uuid";
 import Interaction from "../models/Interaction.js";
 import Stats from "../models/Stats.js";
+import Brief from "../models/Brief.js"; // ← new
 
 const router = express.Router();
 
@@ -164,15 +165,11 @@ router.patch("/stats/coffee", async (req, res) => {
 // ─── COFFEE CLAIM ─────────────────────────────────────────────────────────────
 
 // POST /api/stats/coffee/claim
-// Body: { label: string, emoji: string }
-// Deducts CREDITS_PER_CUP from coffeeCredits, appends to coffeeClaimHistory,
-// and logs a COFFEE_CLAIMED Interaction — all in one atomic operation.
 router.post("/stats/coffee/claim", async (req, res) => {
   try {
     const { label = "Classic Espresso", emoji = "☕" } = req.body;
     const stats = await getStats();
 
-    // Guard: enough credits?
     if (stats.coffeeCredits < CREDITS_PER_CUP) {
       return res.status(400).json({
         success: false,
@@ -181,7 +178,6 @@ router.post("/stats/coffee/claim", async (req, res) => {
       });
     }
 
-    // Deduct and increment
     stats.coffeeCredits -= CREDITS_PER_CUP;
     stats.claimedCups = (stats.claimedCups || 0) + 1;
 
@@ -194,11 +190,9 @@ router.post("/stats/coffee/claim", async (req, res) => {
       cupNumber: stats.claimedCups,
     };
 
-    // Prepend so history is newest-first
     stats.coffeeClaimHistory.unshift(claim);
     await stats.save();
 
-    // Log as a first-class interaction so it shows in the admin panel
     await Interaction.create({
       type: "COFFEE_CLAIMED",
       metadata: {
@@ -289,7 +283,6 @@ router.get("/admin/summary", async (req, res) => {
       .limit(10)
       .select("timestamp sessionId");
 
-    // Coffee claims for the admin panel
     const coffeeClaimTimeline = await Interaction.find({ type: "COFFEE_CLAIMED" })
       .sort({ timestamp: -1 })
       .limit(10)
@@ -319,6 +312,53 @@ router.get("/admin/summary", async (req, res) => {
         docket: stats.docket,
       },
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// ─── AMICUS BRIEFS ────────────────────────────────────────────────────────────
+
+// GET /api/briefs — newest first
+router.get("/briefs", async (req, res) => {
+  try {
+    const briefs = await Brief.find().sort({ createdAt: -1 });
+    res.json({ success: true, briefs });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// POST /api/briefs — file a new brief
+router.post("/briefs", async (req, res) => {
+  try {
+    const { author, role, text, accent } = req.body;
+    const brief = await Brief.create({ author, role, text, accent });
+
+    await Interaction.create({
+      type: "AMICUS_BRIEF_FILED",
+      metadata: { author: brief.author, briefId: brief._id },
+    });
+
+    res.status(201).json({ success: true, brief });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// DELETE /api/briefs/:id — strike a brief from the record
+router.delete("/briefs/:id", async (req, res) => {
+  try {
+    const brief = await Brief.findByIdAndDelete(req.params.id);
+    if (!brief)
+      return res.status(404).json({ success: false, message: "Brief not found" });
+
+    await Interaction.create({
+      type: "AMICUS_BRIEF_DELETED",
+      metadata: { author: brief.author, briefId: brief._id },
+    });
+
+    res.json({ success: true, message: "Brief stricken from the record." });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

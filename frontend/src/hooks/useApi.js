@@ -9,7 +9,6 @@ const fetcher = async (url, options = {}) => {
     ...options,
   });
   if (!res.ok) {
-    // Surface the server error message when available
     const body = await res.json().catch(() => ({}));
     throw new Error(body.message || `API error: ${res.status}`);
   }
@@ -92,9 +91,6 @@ export const useGrantForgiveness = () => {
 };
 
 // ─── Coffee Claim ──────────────────────────────────────────────────────────────
-// Calls POST /api/stats/coffee/claim, then:
-//   • Syncs the returned coffeeCredits back into the Zustand timer store
-//   • Invalidates the ["stats"] cache so the UI reflects the new history
 export const useClaimCoffee = () => {
   const qc = useQueryClient();
   const setTotalCredits = useCoffeeStore((s) => s.setTotalCredits);
@@ -105,24 +101,16 @@ export const useClaimCoffee = () => {
         method: "POST",
         body: JSON.stringify({ label, emoji }),
       }),
-
-    // Optimistic update: immediately deduct from local store so the UI reacts
-    // instantly without waiting for the network round-trip.
     onMutate: async ({ label }) => {
       const prev = useCoffeeStore.getState().totalCreditsEarned;
       setTotalCredits(Math.max(0, prev - 10));
       return { prev };
     },
-
-    // If the server rejects the claim (e.g. race condition), roll back.
     onError: (_, __, ctx) => {
       if (ctx?.prev !== undefined) setTotalCredits(ctx.prev);
     },
-
-    // On success, use the authoritative server value (not local math).
     onSuccess: (data) => {
       setTotalCredits(data.coffeeCredits);
-      // Refresh the full stats object so claimHistory, claimedCups are fresh
       qc.invalidateQueries({ queryKey: ["stats"] });
       qc.invalidateQueries({ queryKey: ["admin-summary"] });
     },
@@ -149,3 +137,82 @@ export const useAdminSummary = () =>
     select: (data) => data.summary,
     staleTime: 5000,
   });
+
+// ─── Amicus Briefs ─────────────────────────────────────────────────────────────
+
+// Fetch all briefs (newest first, as returned by the server)
+export const useBriefs = () =>
+  useQuery({
+    queryKey: ["briefs"],
+    queryFn: () => fetcher("/briefs"),
+    select: (data) => data.briefs,
+    staleTime: 30000,
+  });
+
+// File a new brief — optimistically prepends to the list immediately.
+export const useAddBrief = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ author, role, text, accent }) =>
+      fetcher("/briefs", {
+        method: "POST",
+        body: JSON.stringify({ author, role, text, accent }),
+      }),
+ 
+    onMutate: async (variables) => {
+      await qc.cancelQueries({ queryKey: ["briefs"] });
+      const prev = qc.getQueryData(["briefs"]); // raw: { success, briefs: [] }
+ 
+      // Build a temporary optimistic brief that looks like a Mongo doc
+      const optimistic = {
+        _id: `optimistic-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+        ...variables,
+        role: variables.role || "Friend of the Court",
+      };
+ 
+      qc.setQueryData(["briefs"], (old) => ({
+        ...old,
+        briefs: [optimistic, ...(old?.briefs ?? [])],
+      }));
+ 
+      return { prev };
+    },
+ 
+    // Roll back to the snapshot if the request fails
+    onError: (_, __, ctx) => {
+      if (ctx?.prev !== undefined) qc.setQueryData(["briefs"], ctx.prev);
+    },
+ 
+    // Always re-sync so the optimistic _id is replaced with the real Mongo _id
+    onSettled: () => qc.invalidateQueries({ queryKey: ["briefs"] }),
+  });
+};
+ 
+// Strike a brief from the record — optimistically removes the card instantly.
+export const useDeleteBrief = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id) => fetcher(`/briefs/${id}`, { method: "DELETE" }),
+ 
+    onMutate: async (id) => {
+      await qc.cancelQueries({ queryKey: ["briefs"] });
+      const prev = qc.getQueryData(["briefs"]); // raw: { success, briefs: [] }
+ 
+      // Filter against the raw array nested inside the cache object
+      qc.setQueryData(["briefs"], (old) => ({
+        ...old,
+        briefs: old?.briefs?.filter((b) => b._id !== id) ?? [],
+      }));
+ 
+      return { prev };
+    },
+ 
+    // ctx is guaranteed to exist now because onMutate no longer throws
+    onError: (_, __, ctx) => {
+      if (ctx?.prev !== undefined) qc.setQueryData(["briefs"], ctx.prev);
+    },
+ 
+    onSettled: () => qc.invalidateQueries({ queryKey: ["briefs"] }),
+  });
+};

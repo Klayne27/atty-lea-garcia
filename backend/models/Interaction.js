@@ -15,7 +15,9 @@ const InteractionSchema = new mongoose.Schema(
         "FLASHCARD_FLIPPED",
         "COFFEE_TIMER_STARTED",
         "COFFEE_TIMER_STOPPED",
-        "COFFEE_CLAIMED", // ← new: tracks every coffee redemption
+        "COFFEE_CLAIMED",
+        "AMICUS_BRIEF_FILED", // ← new
+        "AMICUS_BRIEF_DELETED", // ← new
         "CUSTOM",
       ],
     },

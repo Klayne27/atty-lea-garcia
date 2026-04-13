@@ -3,39 +3,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, Send, Scale, Trash2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
-import { useLogInteraction } from "../hooks/useApi";
+import { useBriefs, useAddBrief, useDeleteBrief } from "../hooks/useApi";
 
-const STORAGE_KEY = "amicus-briefs";
-
-const loadBriefs = () => {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
-  } catch {
-    return [];
-  }
-};
-const saveBriefs = (briefs) => localStorage.setItem(STORAGE_KEY, JSON.stringify(briefs));
-
-const SAMPLE_BRIEFS = [
-  {
-    id: "sample-1",
-    author: "The Court of Best Friends",
-    role: "Amicus Curiae, Ride-or-Die Division",
-    text: "We, the undersigned, hereby attest that the petitioner is among the most determined, brilliant, and occasionally chaotic individuals this court has ever witnessed. We file this brief in full support of her inevitable success.",
-    timestamp: new Date(Date.now() - 86400000 * 2).toISOString(),
-    accent: "rgba(201,168,76,0.75)",
-  },
-  {
-    id: "sample-2",
-    author: "Anonymous Well-Wisher",
-    role: "Friend of the Court, Coffee Funding Dept.",
-    text: "I've watched you study through bad days, late nights, and every curveball thrown your way. You are going to be the kind of attorney that actually makes things right. This brief speaks for itself. Res ipsa loquitur.",
-    timestamp: new Date(Date.now() - 86400000).toISOString(),
-    accent: "rgba(96,165,250,0.75)",
-  },
-];
-
-// Six accent swatches — solid colors rendered as gradient circles
+// ─── Accent palette ───────────────────────────────────────────────────────────
 const ACCENTS = [
   { value: "rgba(201,168,76,0.75)", solid: "#C9A84C" },
   { value: "rgba(96,165,250,0.75)", solid: "#60A5FA" },
@@ -50,7 +20,7 @@ const accentToBorder = (a) => a?.replace("0.75)", "0.38)") ?? "rgba(201,168,76,0
 const accentToColor = (a) => a?.replace("0.75)", "1)") ?? "#C9A84C";
 const accentToLabel = (a) => a?.replace("0.75)", "0.55)") ?? "rgba(201,168,76,0.55)";
 
-// Shared input style
+// ─── Shared input style ───────────────────────────────────────────────────────
 const inputStyle = {
   background: "rgba(6,14,26,0.72)",
   border: "1px solid rgba(201,168,76,0.18)",
@@ -59,11 +29,10 @@ const onFocus = (e) => (e.target.style.borderColor = "rgba(201,168,76,0.5)");
 const onBlur = (e) => (e.target.style.borderColor = "rgba(201,168,76,0.18)");
 
 export default function AmicusBriefPage() {
-  const logInteraction = useLogInteraction();
-  const [briefs, setBriefs] = useState(() => {
-    const s = loadBriefs();
-    return s.length ? s : SAMPLE_BRIEFS;
-  });
+  const { data: briefs = [], isLoading } = useBriefs();
+  const addBrief = useAddBrief();
+  const deleteBrief = useDeleteBrief();
+
   const [author, setAuthor] = useState("");
   const [role, setRole] = useState("");
   const [text, setText] = useState("");
@@ -72,34 +41,27 @@ export default function AmicusBriefPage() {
 
   const handleSubmit = () => {
     if (!author.trim() || !text.trim()) return;
-    const newBrief = {
-      id: `brief-${Date.now()}`,
-      author: author.trim(),
-      role: role.trim() || "Friend of the Court",
-      text: text.trim(),
-      accent,
-      timestamp: new Date().toISOString(),
-    };
-    const updated = [newBrief, ...briefs];
-    setBriefs(updated);
-    saveBriefs(updated);
-    logInteraction.mutate({
-      type: "CUSTOM",
-      metadata: { action: "AMICUS_BRIEF_FILED", author: newBrief.author },
-    });
-    setAuthor("");
-    setRole("");
-    setText("");
-    setAccent(ACCENTS[0].value);
-    setSuccess(true);
-    setTimeout(() => setSuccess(false), 3000);
+    addBrief.mutate(
+      {
+        author: author.trim(),
+        role: role.trim() || "Friend of the Court",
+        text: text.trim(),
+        accent,
+      },
+      {
+        onSuccess: () => {
+          setAuthor("");
+          setRole("");
+          setText("");
+          setAccent(ACCENTS[0].value);
+          setSuccess(true);
+          setTimeout(() => setSuccess(false), 3000);
+        },
+      },
+    );
   };
 
-  const handleDelete = (id) => {
-    const updated = briefs.filter((b) => b.id !== id);
-    setBriefs(updated);
-    saveBriefs(updated);
-  };
+  const handleDelete = (id) => deleteBrief.mutate(id);
 
   return (
     <PageWrapper
@@ -123,7 +85,6 @@ export default function AmicusBriefPage() {
                 "radial-gradient(ellipse 50% 40% at 5% 95%, rgba(201,168,76,0.04) 0%, transparent 55%)",
             }}
           />
-          {/* Ruled lines */}
           {Array.from({ length: 10 }).map((_, i) => (
             <div
               key={i}
@@ -137,7 +98,6 @@ export default function AmicusBriefPage() {
               }}
             />
           ))}
-          {/* Corner ornament */}
           <svg
             className="absolute top-6 right-6 opacity-[0.06]"
             width="60"
@@ -274,14 +234,14 @@ export default function AmicusBriefPage() {
           <div className="flex items-center gap-4">
             <motion.button
               onClick={handleSubmit}
-              disabled={!author.trim() || !text.trim()}
+              disabled={!author.trim() || !text.trim() || addBrief.isPending}
               className="flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-bold text-navy-950 disabled:opacity-40 transition-all hover:brightness-110"
               style={{ background: "linear-gradient(135deg, #C9A84C 0%, #D4AF37 100%)" }}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
             >
               <Send className="w-4 h-4" />
-              File Brief
+              {addBrief.isPending ? "Filing…" : "File Brief"}
             </motion.button>
 
             <AnimatePresence>
@@ -303,13 +263,15 @@ export default function AmicusBriefPage() {
       {/* ── Filed briefs ── */}
       <div className="mt-10 space-y-4">
         <p className="text-cream/25 font-mono text-xs uppercase tracking-widest">
-          {briefs.length} brief{briefs.length !== 1 ? "s" : ""} on record
+          {isLoading
+            ? "Loading the record…"
+            : `${briefs.length} brief${briefs.length !== 1 ? "s" : ""} on record`}
         </p>
 
         <AnimatePresence mode="popLayout">
           {briefs.map((brief, i) => (
             <motion.div
-              key={brief.id}
+              key={brief._id}
               layout
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
@@ -378,14 +340,14 @@ export default function AmicusBriefPage() {
                       </div>
                       <div className="flex items-center gap-3 flex-shrink-0">
                         <p className="text-cream/20 font-mono text-xs">
-                          {new Date(brief.timestamp).toLocaleDateString("en-US", {
+                          {new Date(brief.createdAt).toLocaleDateString("en-US", {
                             month: "short",
                             day: "numeric",
                             year: "numeric",
                           })}
                         </p>
                         <button
-                          onClick={() => handleDelete(brief.id)}
+                          onClick={() => handleDelete(brief._id)}
                           className="opacity-0 group-hover:opacity-100 transition-all text-cream/20 hover:text-red-400"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
