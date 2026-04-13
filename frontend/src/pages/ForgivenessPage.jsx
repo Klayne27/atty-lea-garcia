@@ -161,7 +161,7 @@ export default function ForgivenessPage() {
             "Comes now the undersigned, humbly petitioning this court for a full and
             unconditional pardon for all prior offenses, including but not limited to:
             being annoying, that one time while watching Tangled, and any uncalled for
-            friendly banter. The defense rests on the grounds of genuine affection and an
+            ragebaits. The defense rests on the grounds of genuine affection and an
             irreversible track record of showing up."
           </p>
 
