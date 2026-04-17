@@ -153,54 +153,43 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   };
 
   // 2. Confirmed action - performs the delete
-  const confirmDelete = async () => {
-    try {
-      await deleteEntry.mutateAsync(selectedId);
-      setShowDeleteModal(false);
-      onAfterDelete?.();
-    } catch (err) {
-      console.error("Delete failed", err);
-      setShowDeleteModal(false);
-    }
-  };
-
-  const handleDelete = async () => {
-    if (!selectedId) return;
-    if (!window.confirm("Delete this entry permanently?")) return;
-    await deleteEntry.mutateAsync(selectedId);
+  const confirmDelete = () => {
+    deleteEntry.mutate(selectedId);
+    setShowDeleteModal(false);
     onAfterDelete?.();
   };
+
 
   const handlePin = () => {
     if (selectedId) pinEntry.mutate(selectedId);
   };
 
   // ── Image upload ─────────────────────────────────────────────────────────
-const handleFiles = async (files) => {
-  setUploadError("");
-  const remaining = 9 - images.length;
+  const handleFiles = async (files) => {
+    setUploadError("");
+    const remaining = 9 - images.length;
 
-  // Array.from is important because clipboard files aren't a standard Array
-  const toUpload = Array.from(files).slice(0, remaining);
+    // Array.from is important because clipboard files aren't a standard Array
+    const toUpload = Array.from(files).slice(0, remaining);
 
-  if (toUpload.length === 0 && Array.from(files).length > 0) {
-    setUploadError("Maximum 9 images per entry reached.");
-    return;
-  }
+    if (toUpload.length === 0 && Array.from(files).length > 0) {
+      setUploadError("Maximum 9 images per entry reached.");
+      return;
+    }
 
-  if (toUpload.length === 0) return;
+    if (toUpload.length === 0) return;
 
-  setUploading(true);
-  try {
-    const results = await Promise.all(toUpload.map(uploadToCloudinary));
-    setImages((prev) => [...prev, ...results].slice(0, 9));
-    mark();
-  } catch (err) {
-    setUploadError(err.message || "Upload failed. Try again.");
-  } finally {
-    setUploading(false);
-  }
-};
+    setUploading(true);
+    try {
+      const results = await Promise.all(toUpload.map(uploadToCloudinary));
+      setImages((prev) => [...prev, ...results].slice(0, 9));
+      mark();
+    } catch (err) {
+      setUploadError(err.message || "Upload failed. Try again.");
+    } finally {
+      setUploading(false);
+    }
+  };
 
   const removeImage = (publicId) => {
     setImages((prev) => prev.filter((img) => img.publicId !== publicId));
@@ -427,18 +416,14 @@ const handleFiles = async (files) => {
         {/* Place this at the bottom of your scrollable area */}
         <footer className="mt-12 pt-6 border-t border-cream/5 flex flex-wrap gap-x-6 gap-y-2 border-b pb-6">
           <div className="flex flex-col">
-            <span className=" uppercase text-cream/20 font-bold">
-              Document Created
-            </span>
+            <span className=" uppercase text-cream/20 font-bold">Document Created</span>
             <span className="text-xs text-cream/40 font-mono">
               {fmtFull(entry?.createdAt)}
             </span>
           </div>
           {entry?.updatedAt !== entry?.createdAt && (
             <div className="flex flex-col">
-              <span className=" uppercase text-cream/20 font-bold">
-                Last Revision
-              </span>
+              <span className=" uppercase text-cream/20 font-bold">Last Revision</span>
               <span className="text-xs text-cream/40 font-mono">
                 {fmtFull(entry?.updatedAt)}
               </span>
