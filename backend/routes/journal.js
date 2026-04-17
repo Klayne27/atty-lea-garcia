@@ -24,6 +24,7 @@ router.get("/", async (req, res) => {
       imageCount: e.images.length,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
+      images: e.images
     }));
 
     res.json({ success: true, entries: list });

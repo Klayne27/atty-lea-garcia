@@ -11,6 +11,7 @@ import {
   ImagePlus,
   CheckCircle2,
   AlertCircle,
+  TriangleAlert,
 } from "lucide-react";
 import {
   useJournalEntry,
@@ -20,25 +21,26 @@ import {
   usePinEntry,
   uploadToCloudinary,
 } from "../hooks/useJournal";
+import { ImageLightbox } from "./ImageLightbox";
 
 const MOODS = [
-  { value: "", label: "Clear Mood" },
-  
+  { value: "", label: "Clear Mood", color: "rgba(255, 255, 255, 0.7)" },
+
   // The Academic Grind
   { value: "ambitious", label: "Ambitious", color: "rgba(190, 155, 123, 0.7)" }, // Walnut briefcase vibe
   { value: "determined", label: "Determined", color: "rgba(223, 131, 26, 0.7)" }, // Deep focus amber
   { value: "overwhelmed", label: "Overwhelmed", color: "rgba(127, 29, 29, 0.7)" }, // Crimson "finals week" red
-  
+
   // State of Mind
   { value: "reflective", label: "Reflective", color: "rgba(167, 139, 250, 0.7)" }, // Lavender introspection
-  { value: "grateful", label: "Grateful", color: "rgba(52, 211, 153, 0.7)" },   // Emerald gratitude
-  { value: "anxious", label: "Anxious", color: "rgba(248, 113, 113, 0.7)" },    // Soft alert red
-  
+  { value: "grateful", label: "Grateful", color: "rgba(52, 211, 153, 0.7)" }, // Emerald gratitude
+  { value: "anxious", label: "Anxious", color: "rgba(248, 113, 113, 0.7)" }, // Soft alert red
+
   // Life & Energy
-  { value: "social", label: "Social", color: "rgba(244, 114, 182, 0.7)" },      // Rosy cocktail pink
-  { value: "serene", label: "Serene", color: "rgba(165, 180, 252, 0.7)" },      // Periwinkle peace
-  { value: "tired", label: "Tired", color: "rgba(148, 163, 184, 0.7)" },        // Slate blue/grey
-  { value: "proud", label: "Proud", color: "rgba(96, 165, 250, 0.7)" },         // Law school blue
+  { value: "social", label: "Social", color: "rgba(244, 114, 182, 0.7)" }, // Rosy cocktail pink
+  { value: "serene", label: "Serene", color: "rgba(165, 180, 252, 0.7)" }, // Periwinkle peace
+  { value: "tired", label: "Tired", color: "rgba(148, 163, 184, 0.7)" }, // Slate blue/grey
+  { value: "proud", label: "Proud", color: "rgba(96, 165, 250, 0.7)" }, // Law school blue
 ];
 const fmt = (dateStr) =>
   new Date(dateStr).toLocaleDateString("en-US", {
@@ -46,6 +48,17 @@ const fmt = (dateStr) =>
     year: "numeric",
     month: "long",
     day: "numeric",
+  });
+
+const fmtFull = (dateStr) =>
+  new Date(dateStr).toLocaleString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true, // This ensures the AM/PM format
   });
 
 export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) {
@@ -65,6 +78,10 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   const [uploadError, setUploadError] = useState("");
   const [saveStatus, setSaveStatus] = useState(null); // null | "saving" | "saved" | "error"
   const [isDirty, setIsDirty] = useState(false);
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+
+  const [activeLightbox, setActiveLightbox] = useState(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(null);
 
   const fileInputRef = useRef(null);
   const textAreaRef = useRef(null);
@@ -130,6 +147,23 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
     }
   };
 
+  const handleDeleteClick = () => {
+    if (!selectedId) return;
+    setShowDeleteModal(true);
+  };
+
+  // 2. Confirmed action - performs the delete
+  const confirmDelete = async () => {
+    try {
+      await deleteEntry.mutateAsync(selectedId);
+      setShowDeleteModal(false);
+      onAfterDelete?.();
+    } catch (err) {
+      console.error("Delete failed", err);
+      setShowDeleteModal(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!selectedId) return;
     if (!window.confirm("Delete this entry permanently?")) return;
@@ -142,27 +176,31 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   };
 
   // ── Image upload ─────────────────────────────────────────────────────────
-  const handleFiles = async (files) => {
-    setUploadError("");
-    const remaining = 9 - images.length;
-    const toUpload = Array.from(files).slice(0, remaining);
+const handleFiles = async (files) => {
+  setUploadError("");
+  const remaining = 9 - images.length;
 
-    if (toUpload.length === 0) {
-      setUploadError("Maximum 9 images per entry.");
-      return;
-    }
+  // Array.from is important because clipboard files aren't a standard Array
+  const toUpload = Array.from(files).slice(0, remaining);
 
-    setUploading(true);
-    try {
-      const results = await Promise.all(toUpload.map(uploadToCloudinary));
-      setImages((prev) => [...prev, ...results].slice(0, 9));
-      mark();
-    } catch (err) {
-      setUploadError(err.message || "Upload failed. Try again.");
-    } finally {
-      setUploading(false);
-    }
-  };
+  if (toUpload.length === 0 && Array.from(files).length > 0) {
+    setUploadError("Maximum 9 images per entry reached.");
+    return;
+  }
+
+  if (toUpload.length === 0) return;
+
+  setUploading(true);
+  try {
+    const results = await Promise.all(toUpload.map(uploadToCloudinary));
+    setImages((prev) => [...prev, ...results].slice(0, 9));
+    mark();
+  } catch (err) {
+    setUploadError(err.message || "Upload failed. Try again.");
+  } finally {
+    setUploading(false);
+  }
+};
 
   const removeImage = (publicId) => {
     setImages((prev) => prev.filter((img) => img.publicId !== publicId));
@@ -172,6 +210,27 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   const handleDrop = (e) => {
     e.preventDefault();
     handleFiles(e.dataTransfer.files);
+  };
+
+  // ── Paste handler ───────────────────────────────────────────────────────
+  const handlePaste = async (e) => {
+    const items = e.clipboardData?.items;
+    if (!items) return;
+
+    const files = [];
+    for (const item of items) {
+      // Check if the pasted item is an image
+      if (item.type.indexOf("image") !== -1) {
+        const file = item.getAsFile();
+        if (file) files.push(file);
+      }
+    }
+
+    if (files.length > 0) {
+      // Prevent the default paste behavior (like pasting the image binary as text)
+      e.preventDefault();
+      handleFiles(files);
+    }
   };
 
   // ── Empty state ──────────────────────────────────────────────────────────
@@ -190,6 +249,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   return (
     <div
       className="flex-1 flex flex-col overflow-hidden"
+      onPaste={handlePaste} // <--- ADD THIS HERE
       style={{
         background:
           "linear-gradient(160deg, rgba(10,22,40,0.97) 0%, rgba(6,14,26,1) 100%)",
@@ -272,16 +332,14 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           {/* Delete */}
           {!isNew && (
             <motion.button
-              onClick={handleDelete}
+              onClick={handleDeleteClick}
               className="p-2 rounded-lg text-cream/25 hover:text-red-400 transition-colors"
-              title="Delete entry"
               whileHover={{ scale: 1.08 }}
               whileTap={{ scale: 0.94 }}
             >
               <Trash2 className="w-4 h-4" />
             </motion.button>
           )}
-
           {/* Save */}
           <motion.button
             onClick={() => handleSave("manual")}
@@ -300,9 +358,14 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
       {/* ── Editor body ─────────────────────────────────────── */}
       <div className="flex-1 overflow-y-auto px-6 py-6 space-y-5">
         {/* Date */}
-        {!isNew && entry?.updatedAt && (
-          <p className="text-cream/25 font-mono text-xs">{fmt(entry.updatedAt)}</p>
-        )}
+        {/* <div className="group cursor-help inline-block">
+          <p className="text-cream/25 font-mono text-xs transition-opacity group-hover:hidden">
+            {fmtFull(entry?.createdAt)}
+          </p>
+          <p className="hidden text-gold-400/40 font-mono text-xs group-hover:block">
+            Last edit: {fmtFull(entry?.updatedAt)}
+          </p>
+        </div> */}
 
         {/* Title */}
         <input
@@ -361,6 +424,28 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           style={{ caretColor: "#C9A84C" }}
         />
 
+        {/* Place this at the bottom of your scrollable area */}
+        <footer className="mt-12 pt-6 border-t border-cream/5 flex flex-wrap gap-x-6 gap-y-2 border-b pb-6">
+          <div className="flex flex-col">
+            <span className=" uppercase text-cream/20 font-bold">
+              Document Created
+            </span>
+            <span className="text-xs text-cream/40 font-mono">
+              {fmtFull(entry?.createdAt)}
+            </span>
+          </div>
+          {entry?.updatedAt !== entry?.createdAt && (
+            <div className="flex flex-col">
+              <span className=" uppercase text-cream/20 font-bold">
+                Last Revision
+              </span>
+              <span className="text-xs text-cream/40 font-mono">
+                {fmtFull(entry?.updatedAt)}
+              </span>
+            </div>
+          )}
+        </footer>
+
         {/* ── Image section ─────────────────────────────────── */}
         <div>
           <div className="flex items-center justify-between mb-3">
@@ -417,24 +502,35 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           {/* Image grid */}
           {images.length > 0 && (
             <div className="grid grid-cols-3 gap-3">
-              {images.map((img) => (
+              {images.map((img, index) => (
                 <motion.div
                   key={img.publicId}
                   initial={{ opacity: 0, scale: 0.92 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className="relative group rounded-xl overflow-hidden"
-                  style={{ aspectRatio: "16/9" }}
+                  className="relative group rounded-xl overflow-hidden shadow-md cursor-zoom-in"
+                  style={{ aspectRatio: "1/1" }}
+                  onClick={() => setActiveImageIndex(index)} // Open by index
                 >
-                  <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  <img
+                    src={img.url}
+                    alt=""
+                    className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                  />
+
+                  {/* Hover Overlay */}
                   <div
-                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center"
-                    style={{ background: "rgba(0,0,0,0.55)" }}
+                    className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center backdrop-blur-[2px]"
+                    style={{ background: "rgba(0,0,0,0.3)" }}
                   >
                     <button
-                      onClick={() => removeImage(img.publicId)}
-                      className="w-8 h-8 rounded-full bg-red-600/90 flex items-center justify-center text-white"
+                      onClick={(e) => {
+                        e.stopPropagation(); // STOP BUBBLING: Prevents lightbox from opening when deleting
+                        removeImage(img.publicId);
+                      }}
+                      className="w-9 h-9 rounded-full bg-red-600/90 flex items-center justify-center text-white shadow-lg transform translate-y-2 group-hover:translate-y-0 transition-all duration-300 hover:bg-red-500"
+                      title="Delete image"
                     >
-                      <X className="w-4 h-4" />
+                      <X className="w-5 h-5" />
                     </button>
                   </div>
                 </motion.div>
@@ -442,6 +538,13 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
             </div>
           )}
 
+          {/* ── Lightbox Component ─────────────────────────────────── */}
+          <ImageLightbox
+            images={images}
+            currentIndex={activeImageIndex}
+            onClose={() => setActiveImageIndex(null)}
+            onNavigate={(newIndex) => setActiveImageIndex(newIndex)}
+          />
           {/* Hidden file input */}
           <input
             ref={fileInputRef}
@@ -453,6 +556,62 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           />
         </div>
       </div>
+      <AnimatePresence>
+        {showDeleteModal && (
+          <div className="absolute inset-0 z-50 flex items-center justify-center px-4">
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setShowDeleteModal(false)}
+              className="absolute inset-0 bg-navy-950/80 backdrop-blur-sm"
+            />
+
+            {/* Modal Content */}
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.9, y: 20 }}
+              className="relative w-full max-w-sm rounded-2xl p-6 overflow-hidden"
+              style={{
+                background: "rgba(15, 32, 64, 0.95)",
+                border: "1px solid rgba(248, 113, 113, 0.2)",
+                boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.5)",
+              }}
+            >
+              <div className="flex flex-col items-center text-center">
+                <div className="w-12 h-12 rounded-full bg-red-400/10 flex items-center justify-center mb-4">
+                  <TriangleAlert className="w-6 h-6 text-red-400" />
+                </div>
+
+                <h3 className="text-cream font-display text-lg font-bold mb-2">
+                  Delete Entry?
+                </h3>
+                <p className="text-cream/40 text-sm font-serif italic mb-6">
+                  "This action is permanent. Like a lost witness, once this entry is gone,
+                  it cannot be recovered."
+                </p>
+
+                <div className="flex w-full gap-3">
+                  <button
+                    onClick={() => setShowDeleteModal(false)}
+                    className="flex-1 px-4 py-2.5 rounded-xl font-mono text-xs text-cream/40 hover:text-cream hover:bg-white/5 transition-all"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={confirmDelete}
+                    className="flex-1 px-4 py-2.5 rounded-xl font-mono text-xs font-bold bg-red-500/80 hover:bg-red-500 text-white transition-all shadow-lg shadow-red-500/20"
+                  >
+                    Delete Forever
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

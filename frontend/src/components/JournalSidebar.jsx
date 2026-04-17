@@ -20,7 +20,7 @@ const MOOD_COLORS = {
   social: "rgba(244, 114, 182, 0.7)", // Rosy Pink
   serene: "rgba(165, 180, 252, 0.7)", // Periwinkle
 
-  "": "rgba(255, 255, 255, 0.3)", // Default
+  "": "rgba(255, 255, 255, 0.7)", // Default
 };
 
 const fmt = (dateStr) => {
@@ -54,8 +54,7 @@ export default function JournalSidebar({
 
   // Determine if we should show 2 columns based on current sidebar width
   const isWide = width > 450;
-  const isWidest = width >= 900
-  
+  const isWidest = width >= 900;
 
   return (
     <aside
@@ -166,7 +165,9 @@ export default function JournalSidebar({
 function EntryList({ entries, selectedId, onSelect, isWide, isWidest }) {
   return (
     // Added relative to the container to help Framer Motion calculate positions
-    <div className={`grid gap-3 relative ${isWidest ? "grid-cols-3" : isWide ? "grid-cols-2" : "grid-cols-1"}`}>
+    <div
+      className={`grid gap-3 relative ${isWidest ? "grid-cols-3" : isWide ? "grid-cols-2" : "grid-cols-1"}`}
+    >
       <AnimatePresence mode="popLayout">
         {entries.map((entry) => (
           <EntryCard
@@ -183,20 +184,22 @@ function EntryList({ entries, selectedId, onSelect, isWide, isWidest }) {
 
 function EntryCard({ entry, isSelected, onSelect }) {
   const accentColor = MOOD_COLORS[entry.mood] || MOOD_COLORS[""];
-
   const softHighlight = accentColor.replace("0.7", "0.12");
   const faintHighlight = accentColor.replace("0.7", "0.04");
 
   const withOpacity = (rgba, alpha) =>
     rgba.replace(/rgba\(([^)]+),[^)]+\)/, `rgba($1, ${alpha})`);
 
+  // Logic to determine what to show in the body
+  const hasImages = entry.images && entry.images.length > 0;
+  const displayImages = hasImages ? entry.images.slice(0, 4) : [];
+
   return (
     <motion.button
-      layout // This handles the smooth sliding when cards re-order
+      layout
       initial={{ opacity: 0, scale: 0.9 }}
       animate={{ opacity: 1, scale: 1 }}
       exit={{ opacity: 0, scale: 0.9 }}
-      // Removed index-based delay for snappier searching/filtering
       transition={{
         type: "spring",
         stiffness: 400,
@@ -215,6 +218,7 @@ function EntryCard({ entry, isSelected, onSelect }) {
           : "none",
       }}
     >
+      {/* Header */}
       <div className="flex justify-between items-start mb-2">
         <p className="text-[10px] text-cream/40 font-mono">{fmt(entry.updatedAt)}</p>
         {entry.pinned && (
@@ -225,8 +229,9 @@ function EntryCard({ entry, isSelected, onSelect }) {
         )}
       </div>
 
+      {/* Title */}
       <p
-        className="text-lg font-display font-bold leading-tight line-clamp-2 mb-2 break-words"
+        className="text-lg font-display font-bold leading-tight line-clamp-1 mb-2 break-words"
         style={{
           color: isSelected ? accentColor.replace("0.7", "1") : "rgba(245,240,232,0.9)",
         }}
@@ -234,16 +239,45 @@ function EntryCard({ entry, isSelected, onSelect }) {
         {entry.title}
       </p>
 
-      <div className="flex-1 overflow-hidden min-h-0">
-        {entry.snippet && (
-          <p className=" text-cream/30 text-lg font-serif italic leading-relaxed truncate whitespace-pre-wrap break-words">
-            {entry.snippet}
-          </p>
+      {/* Dynamic Content Section */}
+      <div className="flex-1 overflow-hidden min-h-0 mb-2">
+        {hasImages ? (
+          /* 2x2 Image Grid */
+          <div className="grid grid-cols-2 gap-1.5 h-full w-full">
+            {displayImages.map((img, idx) => (
+              <div
+                key={img.publicId}
+                className="relative h-full w-full overflow-hidden rounded-md bg-navy-900/50"
+              >
+                <img
+                  src={img.url}
+                  alt=""
+                  className="absolute inset-0 w-full h-full object-cover"
+                />
+                {/* Overlay for +X more images */}
+                {idx === 3 && entry.images.length > 4 && (
+                  <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                    <span className="text-[10px] font-bold text-white font-mono">
+                      +{entry.images.length - 4}
+                    </span>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        ) : (
+          /* Text Snippet Fallback */
+          entry.snippet && (
+            <p className="text-cream/30 text-sm font-serif italic leading-relaxed line-clamp-4 whitespace-pre-wrap break-words">
+              {entry.snippet}
+            </p>
+          )
         )}
       </div>
 
+      {/* Footer */}
       <div
-        className="flex-shrink-0 flex items-center justify-between mt-2 pt-2 border-t"
+        className="flex-shrink-0 flex items-center justify-between mt-auto pt-2 border-t"
         style={{
           borderColor: isSelected ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.05)",
         }}
@@ -251,19 +285,20 @@ function EntryCard({ entry, isSelected, onSelect }) {
         <div
           className="flex items-center gap-1.5 border rounded-md px-2 py-1"
           style={{
-            borderColor: accentColor,
-            background: withOpacity(accentColor, 0.10), // adds ~20% opacity if hex (see note)
+            borderColor: isSelected ? accentColor : "rgba(255,255,255,0.1)",
+            background: withOpacity(accentColor, isSelected ? 0.15 : 0.05),
           }}
         >
           <div className="w-1.5 h-1.5 rounded-full" style={{ background: accentColor }} />
-          <span className="text-[9px] font-mono  text-cream/20 uppercase tracking-tighter">
+          <span className="text-[9px] font-mono text-cream/40 uppercase tracking-tighter">
             {entry.mood || "Clear mood"}
           </span>
         </div>
 
-        {entry.imageCount > 0 && (
-          <span className="text-[9px] text-cream/20 font-mono">
-            {entry.imageCount} img
+        {entry.images?.length > 0 && (
+          <span className="text-[9px] text-cream/20 font-mono italic">
+            {entry.images.length}{" "}
+            {entry.images.length === 1 ? "image" : "images"}
           </span>
         )}
       </div>
