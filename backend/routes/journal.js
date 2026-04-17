@@ -54,10 +54,10 @@ router.post("/", async (req, res) => {
     if (!title?.trim()) {
       return res.status(400).json({ success: false, message: "Title is required." });
     }
-    if (images && images.length > 4) {
+    if (images && images.length > 8) {
       return res
         .status(400)
-        .json({ success: false, message: "Maximum 4 images per entry." });
+        .json({ success: false, message: "Maximum 8 images per entry." });
     }
 
     const entry = await Journal.create({
@@ -81,10 +81,10 @@ router.patch("/:id", async (req, res) => {
     if (title !== undefined && !title.trim()) {
       return res.status(400).json({ success: false, message: "Title cannot be empty." });
     }
-    if (images && images.length > 4) {
+    if (images && images.length > 8) {
       return res
         .status(400)
-        .json({ success: false, message: "Maximum 4 images per entry." });
+        .json({ success: false, message: "Maximum 8 images per entry." });
     }
 
     const update = {};

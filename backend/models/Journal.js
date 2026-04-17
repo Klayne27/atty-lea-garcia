@@ -23,8 +23,8 @@ const JournalSchema = new mongoose.Schema(
     images: {
       type: [ImageSchema],
       validate: {
-        validator: (arr) => arr.length <= 4,
-        message: "A journal entry may contain at most 4 images.",
+        validator: (arr) => arr.length <= 8,
+        message: "A journal entry may contain at most 8 images.",
       },
       default: [],
     },

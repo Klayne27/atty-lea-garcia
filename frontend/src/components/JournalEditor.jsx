@@ -127,18 +127,18 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   // ── Image upload ─────────────────────────────────────────────────────────
   const handleFiles = async (files) => {
     setUploadError("");
-    const remaining = 4 - images.length;
+    const remaining = 8 - images.length;
     const toUpload = Array.from(files).slice(0, remaining);
 
     if (toUpload.length === 0) {
-      setUploadError("Maximum 4 images per entry.");
+      setUploadError("Maximum 8 images per entry.");
       return;
     }
 
     setUploading(true);
     try {
       const results = await Promise.all(toUpload.map(uploadToCloudinary));
-      setImages((prev) => [...prev, ...results].slice(0, 4));
+      setImages((prev) => [...prev, ...results].slice(0, 8));
       mark();
     } catch (err) {
       setUploadError(err.message || "Upload failed. Try again.");
@@ -347,9 +347,9 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-cream/40 font-mono text-xs uppercase tracking-wider">
-              Images ({images.length} / 4)
+              Images ({images.length} / 8)
             </p>
-            {images.length < 4 && (
+            {images.length < 8 && (
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
@@ -371,7 +371,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           )}
 
           {/* Drop zone */}
-          {images.length < 4 && (
+          {images.length < 8 && (
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
@@ -398,7 +398,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
 
           {/* Image grid */}
           {images.length > 0 && (
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-4 gap-3">
               {images.map((img) => (
                 <motion.div
                   key={img.publicId}

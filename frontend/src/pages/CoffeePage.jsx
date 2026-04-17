@@ -34,6 +34,16 @@ const COFFEE_MENU = [
   { label: "Classic Espresso", emoji: "☕", description: "Short. Strong. Legendary." },
   { label: "Flat White", emoji: "🍶", description: "Smooth operator, like you." },
   {
+    label: "3in1",
+    emoji: "🏃",
+    description: "The budget-friendly fuel for the daily hustle.",
+  },
+  {
+    label: "Double Chocolate",
+    emoji: "🍫",
+    description: "Rich, decadent, and twice the indulgence.",
+  },
+  {
     label: "Cold Brew",
     emoji: "🧊",
     description: "For those late-night study sessions.",
