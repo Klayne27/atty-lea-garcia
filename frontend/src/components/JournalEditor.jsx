@@ -118,6 +118,15 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
     }
   }, [isNew]);
 
+  const clearForm = () => {
+    setTitle("");
+    setBody("");
+    setMood("");
+    setImages([]);
+    setIsDirty(false);
+    setSaveStatus(null);
+  };
+
   // ── Auto-save debounce ───────────────────────────────────────────────────
   useEffect(() => {
     if (!isDirty || isNew) return;
@@ -135,6 +144,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
       const payload = { title, body, mood, images };
       if (isNew) {
         await createEntry.mutateAsync(payload);
+        clearForm()
       } else {
         await updateEntry.mutateAsync({ id: selectedId, ...payload });
       }
@@ -158,7 +168,6 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
     setShowDeleteModal(false);
     onAfterDelete?.();
   };
-
 
   const handlePin = () => {
     if (selectedId) pinEntry.mutate(selectedId);
@@ -408,7 +417,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
             mark();
           }}
           placeholder="Write something worth remembering…"
-          rows={14}
+          rows={13}
           className="w-full bg-transparent text-cream/85 font-serif text-xl leading-relaxed placeholder-cream/20 focus:outline-none resize-none"
           style={{ caretColor: "#C9A84C" }}
         />
