@@ -5,6 +5,8 @@ import helmet from "helmet";
 import morgan from "morgan";
 import connectDB from "./connection.js";
 import apiRoutes from "./routes/api.js";
+import journalRoutes from "./routes/journal.js"; // ← NEW
+
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -35,6 +37,8 @@ app.use(express.urlencoded({ extended: true }));
 
 // Routes
 app.use("/api", apiRoutes);
+app.use("/api/journal", journalRoutes); // ← NEW — protected by requireJournalKey
+
 
 app.get("/health", (req, res) => {
   res.json({
