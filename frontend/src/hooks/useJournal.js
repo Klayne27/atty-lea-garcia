@@ -135,7 +135,41 @@ export const usePinEntry = (accessKey) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => jFetch(`/${id}/pin`, accessKey, { method: "PATCH" }),
-    onSuccess: (_, id) => {
+    onMutate: async (id) => {
+      // 1. Cancel outgoing fetches so they don't overwrite our optimistic update
+      await qc.cancelQueries({ queryKey: ["journal-list"] });
+      await qc.cancelQueries({ queryKey: ["journal-entry", id] });
+
+      // 2. Snapshot the previous values
+      const prevList = qc.getQueryData(["journal-list"]);
+      const prevEntry = qc.getQueryData(["journal-entry", id]);
+
+      // 3. Optimistically update the List cache
+      qc.setQueryData(["journal-list"], (old) => {
+        if (!old) return old;
+        return {
+          ...old,
+          entries: old.entries.map((e) =>
+            e._id === id ? { ...e, pinned: !e.pinned } : e,
+          ),
+        };
+      });
+
+      // 4. Optimistically update the Detail cache
+      qc.setQueryData(["journal-entry", id], (old) => {
+        if (!old) return old;
+        return { ...old, pinned: !old.pinned };
+      });
+
+      return { prevList, prevEntry };
+    },
+    onError: (err, id, ctx) => {
+      // Rollback on error
+      if (ctx?.prevList) qc.setQueryData(["journal-list"], ctx.prevList);
+      if (ctx?.prevEntry) qc.setQueryData(["journal-entry", id], ctx.prevEntry);
+    },
+    onSettled: (data, err, id) => {
+      // Sync with server regardless of outcome
       qc.invalidateQueries({ queryKey: ["journal-list"] });
       qc.invalidateQueries({ queryKey: ["journal-entry", id] });
     },
@@ -151,15 +185,22 @@ export const useDeleteEntry = (accessKey) => {
     mutationFn: (id) => jFetch(`/${id}`, accessKey, { method: "DELETE" }),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: ["journal-list"] });
-      const prev = qc.getQueryData(["journal-list"]);
+      await qc.cancelQueries({ queryKey: ["journal-entry", id] });
+
+      const prevList = qc.getQueryData(["journal-list"]);
+
+      // Optimistically remove from list
       qc.setQueryData(["journal-list"], (old) =>
         old ? { ...old, entries: old.entries.filter((e) => e._id !== id) } : old,
       );
-      return { prev };
+
+      return { prevList };
     },
-    onError: (_, __, ctx) => {
-      if (ctx?.prev) qc.setQueryData(["journal-list"], ctx.prev);
+    onError: (err, id, ctx) => {
+      if (ctx?.prevList) qc.setQueryData(["journal-list"], ctx.prevList);
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ["journal-list"] }),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["journal-list"] });
+    },
   });
 };
