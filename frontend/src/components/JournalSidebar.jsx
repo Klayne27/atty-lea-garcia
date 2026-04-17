@@ -3,14 +3,24 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Plus, Pin, Search, BookOpen, Loader2 } from "lucide-react";
 
 const MOOD_COLORS = {
-  reflective: "rgba(167,139,250,0.7)",
-  grateful: "rgba(52,211,153,0.7)",
-  determined: "rgba(201,168,76,0.7)",
-  tired: "rgba(148,163,184,0.7)",
-  excited: "rgba(251,191,36,0.7)",
-  anxious: "rgba(248,113,113,0.7)",
-  proud: "rgba(96,165,250,0.7)",
-  "": "rgba(201,168,76,0.3)",
+  // Academic & Focus
+  determined: "rgba(223, 131, 26, 0.7)", // Deep Amber
+  ambitious: "rgba(190, 155, 123, 0.7)", // Warm Walnut/Briefcase
+  overwhelmed: "rgba(127, 29, 29, 0.7)", // Deep Crimson
+
+  // Emotional State
+  reflective: "rgba(167, 139, 250, 0.7)", // Lavender
+  grateful: "rgba(52, 211, 153, 0.7)", // Emerald Mist
+  anxious: "rgba(248, 113, 113, 0.7)", // Soft Red
+  tired: "rgba(148, 163, 184, 0.7)", // Slate Grey
+
+  // Positive & Social
+  excited: "rgba(251, 191, 36, 0.7)", // Bright Gold
+  proud: "rgba(96, 165, 250, 0.7)", // Sky Blue
+  social: "rgba(244, 114, 182, 0.7)", // Rosy Pink
+  serene: "rgba(165, 180, 252, 0.7)", // Periwinkle
+
+  "": "rgba(255, 255, 255, 0.3)", // Default
 };
 
 const fmt = (dateStr) => {
@@ -29,6 +39,7 @@ export default function JournalSidebar({
   onNewEntry,
   isLoading,
   isError,
+  width,
 }) {
   const [query, setQuery] = useState("");
 
@@ -41,13 +52,16 @@ export default function JournalSidebar({
   const pinned = filtered.filter((e) => e.pinned);
   const unpinned = filtered.filter((e) => !e.pinned);
 
+  // Determine if we should show 2 columns based on current sidebar width
+  const isWide = width > 450;
+  const isWidest = width >= 900
+  
+
   return (
     <aside
       className="flex flex-col h-full overflow-hidden"
       style={{
-        width: "300px",
-        minWidth: "260px",
-        maxWidth: "320px",
+        width: `${width}px`,
         flexShrink: 0,
         background:
           "linear-gradient(180deg, rgba(8,16,40,0.98) 0%, rgba(6,14,26,1) 100%)",
@@ -78,7 +92,6 @@ export default function JournalSidebar({
           </motion.button>
         </div>
 
-        {/* Search */}
         <div className="relative">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cream/30" />
           <input
@@ -90,61 +103,55 @@ export default function JournalSidebar({
               background: "rgba(15,32,64,0.7)",
               border: "1px solid rgba(201,168,76,0.15)",
             }}
-            onFocus={(e) => (e.target.style.borderColor = "rgba(201,168,76,0.4)")}
-            onBlur={(e) => (e.target.style.borderColor = "rgba(201,168,76,0.15)")}
           />
         </div>
       </div>
 
-      {/* ── List ───────────────────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-2 py-3 space-y-1">
+      {/* ── List/Grid Container ────────────────────────────── */}
+      <div className="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar">
         {isLoading && (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="w-5 h-5 text-gold-400 animate-spin" />
           </div>
         )}
 
-        {isError && (
-          <p className="text-center text-red-400/70 font-mono text-xs py-10 px-4">
-            Failed to load entries. Check the access key.
-          </p>
-        )}
-
-        {!isLoading && !isError && filtered.length === 0 && (
-          <p className="text-center text-cream/25 font-serif italic text-sm py-12 px-4">
-            {query
-              ? "No entries match your search."
-              : "No entries yet. Press New to begin."}
-          </p>
-        )}
-
         {/* Pinned group */}
         {pinned.length > 0 && (
-          <div>
-            <p className="text-cream/25 font-mono text-[10px] uppercase tracking-widest px-3 mb-1">
+          <div className="mb-6">
+            <p className="text-gold-400/40 font-mono text-[10px] uppercase tracking-[0.2em] px-1 mb-3">
               Pinned
             </p>
-            <EntryList entries={pinned} selectedId={selectedId} onSelect={onSelect} />
+            <EntryList
+              entries={pinned}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              isWide={isWide}
+              isWidest={isWidest}
+            />
           </div>
         )}
 
-        {/* All / unpinned */}
+        {/* Unpinned group */}
         {unpinned.length > 0 && (
-          <div className={pinned.length > 0 ? "mt-3" : ""}>
-            {pinned.length > 0 && (
-              <p className="text-cream/25 font-mono text-[10px] uppercase tracking-widest px-3 mb-1">
-                All Entries
-              </p>
-            )}
-            <EntryList entries={unpinned} selectedId={selectedId} onSelect={onSelect} />
+          <div>
+            <p className="text-cream/20 font-mono text-[10px] uppercase tracking-[0.2em] px-1 mb-3">
+              Journal Entries
+            </p>
+            <EntryList
+              entries={unpinned}
+              selectedId={selectedId}
+              onSelect={onSelect}
+              isWide={isWide}
+              isWidest={isWidest}
+            />
           </div>
         )}
       </div>
 
-      {/* ── Footer count ───────────────────────────────────── */}
+      {/* Footer */}
       {!isLoading && (entries ?? []).length > 0 && (
         <div
-          className="flex-shrink-0 px-4 py-3 text-center"
+          className="flex-shrink-0 px-4 py-2 text-center"
           style={{ borderTop: "1px solid rgba(201,168,76,0.08)" }}
         >
           <p className="text-cream/20 font-mono text-[10px]">
@@ -156,92 +163,109 @@ export default function JournalSidebar({
   );
 }
 
-function EntryList({ entries, selectedId, onSelect }) {
+function EntryList({ entries, selectedId, onSelect, isWide, isWidest }) {
   return (
-    <AnimatePresence>
-      {entries.map((entry, i) => (
-        <EntryCard
-          key={entry._id}
-          entry={entry}
-          isSelected={entry._id === selectedId}
-          onSelect={onSelect}
-          index={i}
-        />
-      ))}
-    </AnimatePresence>
+    // Added relative to the container to help Framer Motion calculate positions
+    <div className={`grid gap-3 relative ${isWidest ? "grid-cols-3" : isWide ? "grid-cols-2" : "grid-cols-1"}`}>
+      <AnimatePresence mode="popLayout">
+        {entries.map((entry) => (
+          <EntryCard
+            key={entry._id} // Ensure _id is unique and stable
+            entry={entry}
+            isSelected={entry._id === selectedId}
+            onSelect={onSelect}
+          />
+        ))}
+      </AnimatePresence>
+    </div>
   );
 }
 
-function EntryCard({ entry, isSelected, onSelect, index }) {
+function EntryCard({ entry, isSelected, onSelect }) {
   const accentColor = MOOD_COLORS[entry.mood] || MOOD_COLORS[""];
+
+  const softHighlight = accentColor.replace("0.7", "0.12");
+  const faintHighlight = accentColor.replace("0.7", "0.04");
+
+  const withOpacity = (rgba, alpha) =>
+    rgba.replace(/rgba\(([^)]+),[^)]+\)/, `rgba($1, ${alpha})`);
 
   return (
     <motion.button
-      initial={{ opacity: 0, x: -8 }}
-      animate={{ opacity: 1, x: 0 }}
-      exit={{ opacity: 0, x: -8 }}
-      transition={{ delay: index * 0.03 }}
+      layout // This handles the smooth sliding when cards re-order
+      initial={{ opacity: 0, scale: 0.9 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.9 }}
+      // Removed index-based delay for snappier searching/filtering
+      transition={{
+        type: "spring",
+        stiffness: 400,
+        damping: 35,
+        layout: { duration: 0.3 },
+      }}
       onClick={() => onSelect(entry._id)}
-      className="w-full text-left rounded-xl px-3 py-3 transition-all group"
+      className="relative flex flex-col text-left rounded-xl p-4 transition-colors group overflow-hidden aspect-square"
       style={{
         background: isSelected
-          ? "linear-gradient(135deg, rgba(201,168,76,0.12) 0%, rgba(201,168,76,0.05) 100%)"
-          : "transparent",
-        border: `1px solid ${isSelected ? "rgba(201,168,76,0.3)" : "transparent"}`,
-        borderLeft: `3px solid ${isSelected ? accentColor : "transparent"}`,
-      }}
-      onMouseEnter={(e) => {
-        if (!isSelected) {
-          e.currentTarget.style.background = "rgba(255,255,255,0.04)";
-          e.currentTarget.style.borderLeftColor = accentColor;
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isSelected) {
-          e.currentTarget.style.background = "transparent";
-          e.currentTarget.style.borderLeftColor = "transparent";
-        }
+          ? `linear-gradient(135deg, ${softHighlight} 0%, ${faintHighlight} 100%)`
+          : "rgba(255,255,255,0.02)",
+        border: `1px solid ${isSelected ? accentColor : "rgba(255,255,255,0.05)"}`,
+        boxShadow: isSelected
+          ? `0 10px 20px -10px ${accentColor.replace("0.7", "0.3")}`
+          : "none",
       }}
     >
-      <div className="flex items-start justify-between gap-2 mb-1">
-        <p
-          className="text-sm font-display font-bold leading-tight truncate flex-1"
-          style={{ color: isSelected ? "#C9A84C" : "rgba(245,240,232,0.9)" }}
-        >
-          {entry.title}
-        </p>
+      <div className="flex justify-between items-start mb-2">
+        <p className="text-[10px] text-cream/40 font-mono">{fmt(entry.updatedAt)}</p>
         {entry.pinned && (
-          <Pin className="w-3 h-3 text-gold-400/50 flex-shrink-0 mt-0.5" />
+          <Pin
+            className="w-3 h-3 flex-shrink-0"
+            style={{ color: isSelected ? accentColor : "rgba(201,168,76,0.5)" }}
+          />
         )}
       </div>
 
-      {entry.snippet && (
-        <p className="text-xs text-cream/40 font-serif italic leading-relaxed line-clamp-2 mb-2">
-          {entry.snippet}
-        </p>
-      )}
+      <p
+        className="text-lg font-display font-bold leading-tight line-clamp-2 mb-2 break-words"
+        style={{
+          color: isSelected ? accentColor.replace("0.7", "1") : "rgba(245,240,232,0.9)",
+        }}
+      >
+        {entry.title}
+      </p>
 
-      <div className="flex items-center justify-between">
-        <p className="text-[10px] text-cream/25 font-mono">{fmt(entry.updatedAt)}</p>
-        <div className="flex items-center gap-1.5">
-          {entry.mood && (
-            <span
-              className="text-[9px] font-mono px-1.5 py-0.5 rounded"
-              style={{
-                background: accentColor.replace("0.7", "0.12"),
-                color: accentColor.replace("0.7", "0.9"),
-                border: `1px solid ${accentColor.replace("0.7", "0.3")}`,
-              }}
-            >
-              {entry.mood}
-            </span>
-          )}
-          {entry.imageCount > 0 && (
-            <span className="text-[9px] text-cream/25 font-mono">
-              {entry.imageCount} img
-            </span>
-          )}
+      <div className="flex-1 overflow-hidden min-h-0">
+        {entry.snippet && (
+          <p className=" text-cream/30 text-lg font-serif italic leading-relaxed truncate whitespace-pre-wrap break-words">
+            {entry.snippet}
+          </p>
+        )}
+      </div>
+
+      <div
+        className="flex-shrink-0 flex items-center justify-between mt-2 pt-2 border-t"
+        style={{
+          borderColor: isSelected ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.05)",
+        }}
+      >
+        <div
+          className="flex items-center gap-1.5 border rounded-md px-2 py-1"
+          style={{
+            borderColor: accentColor,
+            background: withOpacity(accentColor, 0.10), // adds ~20% opacity if hex (see note)
+          }}
+        >
+          <div className="w-1.5 h-1.5 rounded-full" style={{ background: accentColor }} />
+          <span className="text-[9px] font-mono  text-cream/20 uppercase tracking-tighter">
+            {entry.mood || "Clear mood"}
+          </span>
         </div>
+
+        {entry.imageCount > 0 && (
+          <span className="text-[9px] text-cream/20 font-mono">
+            {entry.imageCount} img
+          </span>
+        )}
       </div>
     </motion.button>
   );

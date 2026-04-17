@@ -22,16 +22,24 @@ import {
 } from "../hooks/useJournal";
 
 const MOODS = [
-  { value: "", label: "No mood" },
-  { value: "grateful", label: "Grateful", color: "rgba(52,211,153,0.7)" },
-  { value: "determined", label: "Determined", color: "rgba(201,168,76,0.7)" },
-  { value: "reflective", label: "Reflective", color: "rgba(167,139,250,0.7)" },
-  { value: "excited", label: "Excited", color: "rgba(251,191,36,0.7)" },
-  { value: "proud", label: "Proud", color: "rgba(96,165,250,0.7)" },
-  { value: "anxious", label: "Anxious", color: "rgba(248,113,113,0.7)" },
-  { value: "tired", label: "Tired", color: "rgba(148,163,184,0.7)" },
+  { value: "", label: "Clear Mood" },
+  
+  // The Academic Grind
+  { value: "ambitious", label: "Ambitious", color: "rgba(190, 155, 123, 0.7)" }, // Walnut briefcase vibe
+  { value: "determined", label: "Determined", color: "rgba(223, 131, 26, 0.7)" }, // Deep focus amber
+  { value: "overwhelmed", label: "Overwhelmed", color: "rgba(127, 29, 29, 0.7)" }, // Crimson "finals week" red
+  
+  // State of Mind
+  { value: "reflective", label: "Reflective", color: "rgba(167, 139, 250, 0.7)" }, // Lavender introspection
+  { value: "grateful", label: "Grateful", color: "rgba(52, 211, 153, 0.7)" },   // Emerald gratitude
+  { value: "anxious", label: "Anxious", color: "rgba(248, 113, 113, 0.7)" },    // Soft alert red
+  
+  // Life & Energy
+  { value: "social", label: "Social", color: "rgba(244, 114, 182, 0.7)" },      // Rosy cocktail pink
+  { value: "serene", label: "Serene", color: "rgba(165, 180, 252, 0.7)" },      // Periwinkle peace
+  { value: "tired", label: "Tired", color: "rgba(148, 163, 184, 0.7)" },        // Slate blue/grey
+  { value: "proud", label: "Proud", color: "rgba(96, 165, 250, 0.7)" },         // Law school blue
 ];
-
 const fmt = (dateStr) =>
   new Date(dateStr).toLocaleDateString("en-US", {
     weekday: "long",
@@ -59,7 +67,16 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   const [isDirty, setIsDirty] = useState(false);
 
   const fileInputRef = useRef(null);
+  const textAreaRef = useRef(null);
   const isNew = !selectedId;
+
+  useEffect(() => {
+    if (textAreaRef.current) {
+      // We must reset the height momentarily to get the correct scrollHeight
+      textAreaRef.current.style.height = "auto";
+      textAreaRef.current.style.height = `${textAreaRef.current.scrollHeight}px`;
+    }
+  }, [body]); // Re-run the effect when the value changes
 
   // ── Populate editor when entry loads ────────────────────────────────────
   useEffect(() => {
@@ -127,18 +144,18 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
   // ── Image upload ─────────────────────────────────────────────────────────
   const handleFiles = async (files) => {
     setUploadError("");
-    const remaining = 8 - images.length;
+    const remaining = 9 - images.length;
     const toUpload = Array.from(files).slice(0, remaining);
 
     if (toUpload.length === 0) {
-      setUploadError("Maximum 8 images per entry.");
+      setUploadError("Maximum 9 images per entry.");
       return;
     }
 
     setUploading(true);
     try {
       const results = await Promise.all(toUpload.map(uploadToCloudinary));
-      setImages((prev) => [...prev, ...results].slice(0, 8));
+      setImages((prev) => [...prev, ...results].slice(0, 9));
       mark();
     } catch (err) {
       setUploadError(err.message || "Upload failed. Try again.");
@@ -332,6 +349,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
 
         {/* Body textarea */}
         <textarea
+          ref={textAreaRef}
           value={body}
           onChange={(e) => {
             setBody(e.target.value);
@@ -339,7 +357,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           }}
           placeholder="Write something worth remembering…"
           rows={14}
-          className="w-full bg-transparent text-cream/85 font-serif text-base leading-relaxed placeholder-cream/20 focus:outline-none resize-none"
+          className="w-full bg-transparent text-cream/85 font-serif text-xl leading-relaxed placeholder-cream/20 focus:outline-none resize-none"
           style={{ caretColor: "#C9A84C" }}
         />
 
@@ -347,9 +365,9 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
         <div>
           <div className="flex items-center justify-between mb-3">
             <p className="text-cream/40 font-mono text-xs uppercase tracking-wider">
-              Images ({images.length} / 8)
+              Images ({images.length} / 9)
             </p>
-            {images.length < 8 && (
+            {images.length < 9 && (
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={uploading}
@@ -371,7 +389,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
           )}
 
           {/* Drop zone */}
-          {images.length < 8 && (
+          {images.length < 9 && (
             <div
               onDragOver={(e) => e.preventDefault()}
               onDrop={handleDrop}
@@ -398,7 +416,7 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
 
           {/* Image grid */}
           {images.length > 0 && (
-            <div className="grid grid-cols-4 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               {images.map((img) => (
                 <motion.div
                   key={img.publicId}

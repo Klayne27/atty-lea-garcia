@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Lock, Scale } from "lucide-react";
@@ -18,6 +18,39 @@ export default function JournalPage() {
 
   const [selectedId, setSelectedId] = useState(null);
   const [isNewEntry, setIsNewEntry] = useState(false);
+
+  // 1. Add Sidebar Width State
+  const [sidebarWidth, setSidebarWidth] = useState(300);
+  const [isResizing, setIsResizing] = useState(false);
+
+  // 2. Resizing Logic
+  const startResizing = useCallback(() => {
+    setIsResizing(true);
+  }, []);
+
+  const stopResizing = useCallback(() => {
+    setIsResizing(false);
+  }, []);
+
+  const resize = useCallback(
+    (mouseMoveEvent) => {
+      if (isResizing) {
+        // Clamp the width between 240px and 600px
+        const newWidth = Math.min(Math.max(240, mouseMoveEvent.clientX), 900);
+        setSidebarWidth(newWidth);
+      }
+    },
+    [isResizing],
+  );
+
+  useEffect(() => {
+    window.addEventListener("mousemove", resize);
+    window.addEventListener("mouseup", stopResizing);
+    return () => {
+      window.removeEventListener("mousemove", resize);
+      window.removeEventListener("mouseup", stopResizing);
+    };
+  }, [resize, stopResizing]);
 
   const { data: entries, isLoading, isError, error } = useJournalList(accessKey);
 
@@ -57,7 +90,11 @@ export default function JournalPage() {
   return (
     <div
       className="flex h-screen w-full overflow-hidden"
-      style={{ background: "#060e1a" }}
+      style={{
+        background: "#060e1a",
+        cursor: isResizing ? "col-resize" : "default", // Global cursor when dragging
+        userSelect: isResizing ? "none" : "auto", // Prevent text selection while dragging
+      }}
     >
       {/* ── Left sidebar ─────────────────────────────────── */}
       <JournalSidebar
@@ -67,9 +104,21 @@ export default function JournalPage() {
         onNewEntry={handleNewEntry}
         isLoading={isLoading}
         isError={isError && !isUnauthorized}
+        width={sidebarWidth} // Pass width
       />
 
-      {/* ── Right pane ───────────────────────────────────── */}
+      <div
+        onMouseDown={startResizing}
+        className="relative z-10 w-1 group cursor-col-resize transition-colors hover:bg-gold-400/30"
+        style={{
+          background: isResizing ? "rgba(201,168,76,0.3)" : "transparent",
+        }}
+      >
+        {/* Invisible larger hit area for easier grabbing */}
+        <div className="absolute inset-y-0 -left-1 -right-1 cursor-col-resize" />
+      </div>
+
+      {/* ── Right panel ───────────────────────────────────── */}
       <motion.div
         key={editorId ?? "new"}
         className="flex-1 flex overflow-hidden"

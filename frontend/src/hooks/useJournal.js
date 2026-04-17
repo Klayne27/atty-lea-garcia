@@ -38,7 +38,7 @@ export const uploadToCloudinary = async (file) => {
   const form = new FormData();
   form.append("file", file);
   form.append("upload_preset", UPLOAD_PRESET);
-  form.append("folder", "journal");
+  form.append("folder", "journal_entries");
 
   const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`, {
     method: "POST",
@@ -96,7 +96,7 @@ export const useCreateEntry = (accessKey) => {
         const newItem = {
           _id: data.entry._id,
           title: data.entry.title,
-          snippet: data.entry.body?.replace(/<[^>]+>/g, "").slice(0, 120) ?? "",
+          snippet: data.entry.body,
           mood: data.entry.mood,
           pinned: data.entry.pinned,
           imageCount: data.entry.images?.length ?? 0,
