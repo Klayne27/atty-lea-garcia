@@ -158,7 +158,6 @@ export const usePinEntry = (accessKey) => {
       // 4. Optimistically update the Detail cache
       qc.setQueryData(["journal-entry", id], (old) => {
         if (!old) return old;
-        console.log('olad', old);
         return { ...old, pinned: !old.pinned };
       });
 

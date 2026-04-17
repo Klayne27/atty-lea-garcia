@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, Pin, Search, BookOpen, Loader2 } from "lucide-react";
+import { Plus, Pin, Search, BookOpen, Loader2, LogOut } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 
 const MOOD_COLORS = {
   // Academic & Focus
@@ -42,6 +43,7 @@ export default function JournalSidebar({
   width,
 }) {
   const [query, setQuery] = useState("");
+  const navigate = useNavigate()
 
   const filtered = (entries ?? []).filter(
     (e) =>
@@ -57,108 +59,120 @@ export default function JournalSidebar({
   const isWidest = width >= 900;
 
   return (
-    <aside
-      className="flex flex-col h-full overflow-hidden"
-      style={{
-        width: `${width}px`,
-        flexShrink: 0,
-        background:
-          "linear-gradient(180deg, rgba(8,16,40,0.98) 0%, rgba(6,14,26,1) 100%)",
-        borderRight: "1px solid rgba(201,168,76,0.12)",
-      }}
-    >
-      {/* ── Header ─────────────────────────────────────────── */}
-      <div
-        className="flex-shrink-0 px-4 pt-5 pb-4"
-        style={{ borderBottom: "1px solid rgba(201,168,76,0.1)" }}
+    <>
+      <aside
+        className="flex flex-col h-full overflow-hidden"
+        style={{
+          width: `${width}px`,
+          flexShrink: 0,
+          background:
+            "linear-gradient(180deg, rgba(8,16,40,0.98) 0%, rgba(6,14,26,1) 100%)",
+          borderRight: "1px solid rgba(201,168,76,0.12)",
+        }}
       >
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-gold-400" />
-            <span className="font-display text-cream text-sm font-bold tracking-wider uppercase">
-              Journal
-            </span>
-          </div>
-          <motion.button
-            onClick={onNewEntry}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold text-navy-950 transition-all"
-            style={{ background: "linear-gradient(135deg, #C9A84C, #D4AF37)" }}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-          >
-            <Plus className="w-3.5 h-3.5" />
-            New
-          </motion.button>
-        </div>
-
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cream/30" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search entries…"
-            className="w-full rounded-lg pl-9 pr-3 py-2 text-xs font-mono text-cream placeholder-cream/25 focus:outline-none"
-            style={{
-              background: "rgba(15,32,64,0.7)",
-              border: "1px solid rgba(201,168,76,0.15)",
-            }}
-          />
-        </div>
-      </div>
-
-      {/* ── List/Grid Container ────────────────────────────── */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar">
-        {isLoading && (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="w-5 h-5 text-gold-400 animate-spin" />
-          </div>
-        )}
-
-        {/* Pinned group */}
-        {pinned.length > 0 && (
-          <div className="mb-6">
-            <p className="text-gold-400/40 font-mono text-[10px] uppercase tracking-[0.2em] px-1 mb-3">
-              Pinned
-            </p>
-            <EntryList
-              entries={pinned}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              isWide={isWide}
-              isWidest={isWidest}
-            />
-          </div>
-        )}
-
-        {/* Unpinned group */}
-        {unpinned.length > 0 && (
-          <div>
-            <p className="text-cream/20 font-mono text-[10px] uppercase tracking-[0.2em] px-1 mb-3">
-              Journal Entries
-            </p>
-            <EntryList
-              entries={unpinned}
-              selectedId={selectedId}
-              onSelect={onSelect}
-              isWide={isWide}
-              isWidest={isWidest}
-            />
-          </div>
-        )}
-      </div>
-
-      {/* Footer */}
-      {!isLoading && (entries ?? []).length > 0 && (
+        {/* ── Header ─────────────────────────────────────────── */}
         <div
-          className="flex-shrink-0 px-4 py-2 text-center"
-          style={{ borderTop: "1px solid rgba(201,168,76,0.08)" }}
+          className="flex-shrink-0 px-4 pt-5 pb-4"
+          style={{ borderBottom: "1px solid rgba(201,168,76,0.1)" }}
         >
-          <p className="text-cream/20 font-mono text-[10px]">
-            {(entries ?? []).length} entr{(entries ?? []).length === 1 ? "y" : "ies"}
-          </p>
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4 text-gold-400" />
+              <span className="font-display text-cream text-sm font-bold tracking-wider uppercase">
+                Journal
+              </span>
+            </div>
+            <motion.button
+              onClick={onNewEntry}
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-mono font-bold text-navy-950 transition-all"
+              style={{ background: "linear-gradient(135deg, #C9A84C, #D4AF37)" }}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              New
+            </motion.button>
+          </div>
+
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-cream/30" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search entries…"
+              className="w-full rounded-lg pl-9 pr-3 py-2 text-sm font-mono text-cream placeholder-cream/25 focus:outline-none"
+              style={{
+                background: "rgba(15,32,64,0.7)",
+                border: "1px solid rgba(201,168,76,0.15)",
+              }}
+            />
+          </div>
         </div>
-      )}
-    </aside>
+
+        {/* ── List/Grid Container ────────────────────────────── */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 custom-scrollbar">
+          {isLoading && (
+            <div className="flex items-center justify-center py-16">
+              <Loader2 className="w-5 h-5 text-gold-400 animate-spin" />
+            </div>
+          )}
+
+          {/* Pinned group */}
+          {pinned.length > 0 && (
+            <div className="mb-6">
+              <p className="text-gold-400/40 font-mono text-[10px] uppercase tracking-[0.2em] px-1 mb-3">
+                Pinned
+              </p>
+              <EntryList
+                entries={pinned}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                isWide={isWide}
+                isWidest={isWidest}
+              />
+            </div>
+          )}
+
+          {/* Unpinned group */}
+          {unpinned.length > 0 && (
+            <div>
+              <p className="text-cream/20 font-mono text-sm uppercase tracking-[0.2em] px-1 mb-3">
+                Journal Entries
+              </p>
+              <EntryList
+                entries={unpinned}
+                selectedId={selectedId}
+                onSelect={onSelect}
+                isWide={isWide}
+                isWidest={isWidest}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        {!isLoading && (entries ?? []).length > 0 && (
+          <div
+            className="flex-shrink-0 px-4 py-2 text-center"
+            style={{ borderTop: "1px solid rgba(201,168,76,0.08)" }}
+          >
+            <p className="text-cream/20 font-mono text-sm">
+              {(entries ?? []).length} entr{(entries ?? []).length === 1 ? "y" : "ies"}
+            </p>
+          </div>
+        )}
+        <div className="mt-auto p-4 border-t border-gold-400/10">
+          <button
+            onClick={() => navigate("/")}
+            className="flex items-center gap-2 w-full px-3 py-2 text-cream/40 hover:text-gold-400 hover:bg-gold-400/5 rounded-lg transition-all font-mono text-sm uppercase tracking-tighter"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            Leave Journal
+          </button>
+        </div>
+      </aside>
+      {/* Add this at the end of the sidebar div */}
+    </>
   );
 }
 
