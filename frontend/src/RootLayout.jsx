@@ -5,6 +5,8 @@ import Footer from "./components/Footer";
 import AdminView from "./components/AdminView";
 import { useLogInteraction } from "./hooks/useApi";
 import { useCoffeeStore } from "./store/store";
+import FloatingPlayer from "./components/FloatingPlayer";
+import { MusicProvider } from "./context/MusicContext";
 
 export default function RootLayout() {
   const logInteraction = useLogInteraction();
@@ -52,14 +54,19 @@ export default function RootLayout() {
   }, [checkAndAwardCredits]);
 
   return (
-    <div className="min-h-screen bg-navy-950 font-sans">
-      <div className="grain-overlay" aria-hidden="true" />
-      <Navigation />
-      <main className="pt-14">
-        <Outlet />
-      </main>
-      <Footer />
-      <AdminView />
-    </div>
+    <MusicProvider>
+      <div className="min-h-screen bg-navy-950 font-sans">
+        <div className="grain-overlay" aria-hidden="true" />
+        <Navigation />
+        <main className="pt-14">
+          <Outlet />
+        </main>
+        <Footer />
+        {/* <AdminView /> */}
+        {/* Persistent floating player — renders above everything, survives page changes */}
+        <FloatingPlayer />
+        {/* <AdminView /> */}
+      </div>
+    </MusicProvider>
   );
 }
