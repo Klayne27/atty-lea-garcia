@@ -27,6 +27,7 @@ export const NAV_ITEMS = [
   { to: "/forgiveness", label: "Forgive", icon: Heart },
   // { to: "/objection", label: "Objection", icon: Volume2 },
   { to: "/amicus", label: "Amicus", icon: MessageSquare },
+  { to: "/study", label: "Study", icon: BookOpen },
 ];
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────

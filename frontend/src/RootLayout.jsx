@@ -7,6 +7,7 @@ import { useLogInteraction } from "./hooks/useApi";
 import { useCoffeeStore } from "./store/store";
 import FloatingPlayer from "./components/FloatingPlayer";
 import { MusicProvider } from "./context/MusicContext";
+import CommandPalette from "./components/study/CommandPalette";
 
 export default function RootLayout() {
   const logInteraction = useLogInteraction();
@@ -62,10 +63,9 @@ export default function RootLayout() {
           <Outlet />
         </main>
         <Footer />
-        {/* <AdminView /> */}
         {/* Persistent floating player — renders above everything, survives page changes */}
         <FloatingPlayer />
-        {/* <AdminView /> */}
+        <CommandPalette />
       </div>
     </MusicProvider>
   );

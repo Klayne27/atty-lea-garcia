@@ -6,6 +6,7 @@ import morgan from "morgan";
 import connectDB from "./connection.js";
 import apiRoutes from "./routes/api.js";
 import journalRoutes from "./routes/journal.js"; // ← NEW
+import syllabusRoutes from "./routes/syllabus.routes.js";
 
 
 const app = express();
@@ -38,7 +39,7 @@ app.use(express.urlencoded({ extended: true }));
 // Routes
 app.use("/api", apiRoutes);
 app.use("/api/journal", journalRoutes); // ← NEW — protected by requireJournalKey
-
+app.use("/api/syllabus", syllabusRoutes);
 
 app.get("/health", (req, res) => {
   res.json({

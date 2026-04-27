@@ -10,6 +10,8 @@ import RootLayout from "./RootLayout";
 import HomePage from "./pages/HomePage";
 import ScrollToTop from "./utils/ScrollToTop";
 import JournalPage from "./pages/JournalPage";
+import SubjectPage from "./pages/SubjectPage";
+import SummaryPage from "./pages/SummaryPage";
 
 export default function App() {
   return (
@@ -26,6 +28,8 @@ export default function App() {
           <Route path="vision" element={<VisionPage />} />
           <Route path="forgiveness" element={<ForgivenessPage />} />
           <Route path="amicus" element={<AmicusBriefPage />} />
+          <Route path="study" element={<SummaryPage />} />
+          <Route path="study/:slug" element={<SubjectPage />} />
         </Route>
 
         {/*
