@@ -90,7 +90,6 @@ export async function searchNodes(req, res) {
 }
 
 // ─── PATCH /api/syllabus/nodes/:nodeId/toggle ─────────────────────────────────
-// Toggles completion. Cascades to descendants (if completing) or ancestors (if unchecking).
 export async function toggleNode(req, res) {
   try {
     const { nodeId } = req.params;
@@ -99,54 +98,89 @@ export async function toggleNode(req, res) {
 
     const newCompleted = !node.completed;
     const now = new Date();
-    const updatedIds = [node._id.toString()];
+    // Track every _id we touch so the client can do a surgical update
+    const updatedIds = new Set([node._id.toString()]);
 
-    // Always update the clicked node itself
+    // ── 1. Update the clicked node itself ──────────────────────────────────────
     await SyllabusNode.findByIdAndUpdate(nodeId, {
       completed: newCompleted,
       completedAt: newCompleted ? now : null,
     });
 
+    const nodeObjectId = new mongoose.Types.ObjectId(nodeId);
+
     if (newCompleted) {
-      // Mark all descendants complete
+      // ── 2a. Mark ALL descendants complete ───────────────────────────────────
       const descendants = await SyllabusNode.find(
-        { path: new mongoose.Types.ObjectId(nodeId) },
+        { path: nodeObjectId },
         { _id: 1 },
       ).lean();
 
       if (descendants.length > 0) {
         await SyllabusNode.updateMany(
-          { path: new mongoose.Types.ObjectId(nodeId) },
+          { path: nodeObjectId },
           { completed: true, completedAt: now },
         );
-        descendants.forEach((d) => updatedIds.push(d._id.toString()));
+        descendants.forEach((d) => updatedIds.add(d._id.toString()));
+      }
+
+      // ── 2b. Bubble up: auto-complete ancestors whose children are all done ──
+      // node.path = [root, …, directParent]  — we walk from closest to root
+      const ancestorIds = [...(node.path ?? [])].reverse();
+
+      for (const ancestorId of ancestorIds) {
+        // Fetch all direct children of this ancestor
+        const children = await SyllabusNode.find(
+          { parentId: ancestorId },
+          { _id: 1, completed: 1 },
+        ).lean();
+
+        if (children.length === 0) continue;
+
+        // A child is "effectively complete" if we just marked it OR it was
+        // already complete before this toggle.
+        const allComplete = children.every(
+          (c) => updatedIds.has(c._id.toString()) || c.completed,
+        );
+
+        if (allComplete) {
+          await SyllabusNode.findByIdAndUpdate(ancestorId, {
+            completed: true,
+            completedAt: now,
+          });
+          updatedIds.add(ancestorId.toString());
+          // Continue up — maybe the grandparent is also fully done now
+        } else {
+          // This ancestor still has incomplete children; stop climbing
+          break;
+        }
       }
     } else {
-      // Unmark all ancestors
+      // ── 2c. Unmark ALL ancestors (can't be complete if child isn't) ─────────
       if (node.path?.length > 0) {
         await SyllabusNode.updateMany(
           { _id: { $in: node.path } },
           { completed: false, completedAt: null },
         );
-        node.path.forEach((id) => updatedIds.push(id.toString()));
+        node.path.forEach((id) => updatedIds.add(id.toString()));
       }
 
-      // Also unmark all descendants (so unchecking a section clears its children too)
+      // ── 2d. Unmark ALL descendants ──────────────────────────────────────────
       const descendants = await SyllabusNode.find(
-        { path: new mongoose.Types.ObjectId(nodeId) },
+        { path: nodeObjectId },
         { _id: 1 },
       ).lean();
 
       if (descendants.length > 0) {
         await SyllabusNode.updateMany(
-          { path: new mongoose.Types.ObjectId(nodeId) },
+          { path: nodeObjectId },
           { completed: false, completedAt: null },
         );
-        descendants.forEach((d) => updatedIds.push(d._id.toString()));
+        descendants.forEach((d) => updatedIds.add(d._id.toString()));
       }
     }
 
-    res.json({ updatedIds, completed: newCompleted });
+    res.json({ updatedIds: [...updatedIds], completed: newCompleted });
   } catch (err) {
     console.error("toggleNode error:", err);
     res.status(500).json({ message: "Failed to toggle node." });

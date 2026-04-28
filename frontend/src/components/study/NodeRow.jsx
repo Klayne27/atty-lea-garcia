@@ -172,7 +172,7 @@ export default function NodeRow({
         {/* Notes toggle — visible on hover */}
         <button
           onClick={() => setShowNotes((v) => !v)}
-          className="flex-shrink-0 w-8 h-9 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+          className={`flex-shrink-0 w-8 h-9 flex items-center justify-center ${notesValue ? "opacity-100" : ""} opacity-0 group-hover:opacity-100 transition-opacity`}
           aria-label="Toggle notes"
         >
           <FileText

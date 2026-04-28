@@ -50,81 +50,139 @@ export function useSearch(q, subject) {
   });
 }
 
-// ─── useToggleNode ────────────────────────────────────────────────────────────
+// ─── Optimistic bubble-up helper ─────────────────────────────────────────────
 /**
- * Optimistic toggle with full cascade.
- * Pass { nodeId, subjectSlug } to mutate().
+ * Given a flat node list and a Set of IDs we're about to mark complete,
+ * walks UP the ancestor chain and auto-completes any parent whose every
+ * direct child is now done. Mirrors the server's bubble-up logic exactly.
+ *
+ * Returns an augmented Set of all IDs that should end up completed.
  */
+function bubbleUpCompletions(nodes, completedSet) {
+  // Build parentId → [childId, …] map for O(1) lookup
+  const childrenOf = new Map();
+  for (const node of nodes) {
+    const pid = node.parentId?.toString();
+    if (!pid) continue;
+    if (!childrenOf.has(pid)) childrenOf.set(pid, []);
+    childrenOf.get(pid).push(node._id.toString());
+  }
+ 
+  // Keep iterating until no new ancestors get auto-completed in a pass.
+  // This handles deep chains (great-grandparent, etc.) automatically.
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const [parentId, childIds] of childrenOf.entries()) {
+      if (completedSet.has(parentId)) continue; // already resolved
+      const allDone = childIds.every(
+        (cid) => completedSet.has(cid) || nodes.find((n) => n._id.toString() === cid)?.completed
+      );
+      if (allDone && childIds.length > 0) {
+        completedSet.add(parentId);
+        changed = true;
+      }
+    }
+  }
+ 
+  return completedSet;
+}
+ 
+// ─── useToggleNode ────────────────────────────────────────────────────────────
 export function useToggleNode() {
   const queryClient = useQueryClient();
-
+ 
   return useMutation({
     mutationFn: ({ nodeId }) => patchToggleNode(nodeId),
-
-    // ── Optimistic update ──
+ 
+    // ── Optimistic update ──────────────────────────────────────────────────────
     onMutate: async ({ nodeId, subjectSlug }) => {
       const key = QUERY_KEYS.tree(subjectSlug);
       await queryClient.cancelQueries({ queryKey: key });
       const snapshot = queryClient.getQueryData(key);
-
+ 
       queryClient.setQueryData(key, (old) => {
         if (!old) return old;
-        const clickedNode = old.nodes.find((n) => n._id === nodeId);
-        if (!clickedNode) return old;
-
-        const newCompleted = !clickedNode.completed;
-
-        const updated = old.nodes.map((n) => {
-          // The clicked node itself
-          if (n._id === nodeId) return { ...n, completed: newCompleted };
-
-          const pathStrings = (n.path ?? []).map((p) => p.toString());
-          const ancestorIds = (clickedNode.path ?? []).map((p) => p.toString());
-
-          if (newCompleted) {
-            // Mark descendants complete
-            if (pathStrings.includes(nodeId)) return { ...n, completed: true };
-          } else {
-            // Unmark ancestors + descendants
-            if (ancestorIds.includes(n._id)) return { ...n, completed: false };
-            if (pathStrings.includes(nodeId)) return { ...n, completed: false };
+        const nodes = old.nodes;
+        const clicked = nodes.find((n) => n._id.toString() === nodeId);
+        if (!clicked) return old;
+ 
+        const newCompleted = !clicked.completed;
+ 
+        if (newCompleted) {
+          // IDs we're marking complete: the node + all its descendants
+          const completing = new Set([nodeId]);
+          for (const n of nodes) {
+            if ((n.path ?? []).some((p) => p.toString() === nodeId)) {
+              completing.add(n._id.toString());
+            }
           }
-
-          return n;
-        });
-
-        return { ...old, nodes: updated };
+ 
+          // Bubble up: auto-complete parents whose every child is done
+          bubbleUpCompletions(nodes, completing);
+ 
+          return {
+            ...old,
+            nodes: nodes.map((n) =>
+              completing.has(n._id.toString()) ? { ...n, completed: true } : n
+            ),
+          };
+        } else {
+          // Unchecking: clear node + descendants + all ancestors
+          const uncompleting = new Set([nodeId]);
+ 
+          // Descendants
+          for (const n of nodes) {
+            if ((n.path ?? []).some((p) => p.toString() === nodeId)) {
+              uncompleting.add(n._id.toString());
+            }
+          }
+ 
+          // Ancestors (full path of the clicked node)
+          for (const pid of (clicked.path ?? [])) {
+            uncompleting.add(pid.toString());
+          }
+ 
+          return {
+            ...old,
+            nodes: nodes.map((n) =>
+              uncompleting.has(n._id.toString()) ? { ...n, completed: false } : n
+            ),
+          };
+        }
       });
-
+ 
       return { snapshot, key };
     },
-
-    // ── On server success — apply authoritative cascade ──
+ 
+    // ── Reconcile with authoritative server response ───────────────────────────
+    // The server returns the definitive list of affected IDs and the final
+    // completed state. We apply it surgically so bubble-up ancestors that the
+    // optimistic pass may have missed are also reflected.
     onSuccess: (data, { subjectSlug }) => {
       const key = QUERY_KEYS.tree(subjectSlug);
       const updatedSet = new Set(data.updatedIds.map(String));
-
+ 
       queryClient.setQueryData(key, (old) => {
         if (!old) return old;
         return {
           ...old,
-          nodes: old.nodes.map((n) =>
-            updatedSet.has(n._id.toString())
-              ? {
-                  ...n,
-                  completed: data.completed,
-                  completedAt: data.completed ? new Date().toISOString() : null,
-                }
-              : n,
-          ),
+          nodes: old.nodes.map((n) => {
+            if (!updatedSet.has(n._id.toString())) return n;
+            return {
+              ...n,
+              completed: data.completed,
+              completedAt: data.completed ? new Date().toISOString() : null,
+            };
+          }),
         };
       });
-
-      // Refresh summary stats
+ 
+      // Refresh summary stats badge
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.subjects });
     },
-
-    // ── Rollback on error ──
+ 
+    // ── Rollback on error ──────────────────────────────────────────────────────
     onError: (err, _vars, ctx) => {
       if (ctx?.key && ctx?.snapshot) {
         queryClient.setQueryData(ctx.key, ctx.snapshot);
@@ -133,15 +191,14 @@ export function useToggleNode() {
     },
   });
 }
-
+ 
 // ─── useResetSubject ──────────────────────────────────────────────────────────
 export function useResetSubject() {
   const queryClient = useQueryClient();
-
+ 
   return useMutation({
     mutationFn: ({ subjectId }) => patchResetSubject(subjectId),
     onSuccess: (_data, { subjectSlug }) => {
-      // Invalidate tree so it refetches
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tree(subjectSlug) });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.subjects });
       toast.success("Subject reset — fresh start, Counselor.");
@@ -149,21 +206,19 @@ export function useResetSubject() {
     onError: (err) => toast.error(`Reset failed: ${err.message}`),
   });
 }
-
+ 
 // ─── useUpdateNotes ───────────────────────────────────────────────────────────
-/** Fire-and-forget notes update. Debounce in the component. */
 export function useUpdateNotes() {
   const queryClient = useQueryClient();
-
+ 
   return useMutation({
     mutationFn: ({ nodeId, notes }) => patchNotes(nodeId, notes),
-
-    // Optimistic update
+ 
     onMutate: async ({ nodeId, notes, subjectSlug }) => {
       const key = QUERY_KEYS.tree(subjectSlug);
       await queryClient.cancelQueries({ queryKey: key });
       const snapshot = queryClient.getQueryData(key);
-
+ 
       queryClient.setQueryData(key, (old) => {
         if (!old) return old;
         return {
@@ -171,10 +226,10 @@ export function useUpdateNotes() {
           nodes: old.nodes.map((n) => (n._id === nodeId ? { ...n, notes } : n)),
         };
       });
-
+ 
       return { snapshot, key };
     },
-
+ 
     onError: (err, _vars, ctx) => {
       if (ctx?.key && ctx?.snapshot) {
         queryClient.setQueryData(ctx.key, ctx.snapshot);
