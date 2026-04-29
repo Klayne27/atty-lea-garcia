@@ -5,7 +5,7 @@ import { Lock, Scale } from "lucide-react";
 
 import JournalEditor from "../components/JournalEditor";
 import JournalSidebar from "../components/JournalSidebar";
-import { useJournalList } from "../hooks/useJournal";
+import { useGetJournalList } from "../hooks/useJournal";
 
 // ─── Access Guard ─────────────────────────────────────────────────────────────
 // The page is rendered only when the URL contains the correct key.
@@ -52,7 +52,7 @@ export default function JournalPage() {
     };
   }, [resize, stopResizing]);
 
-  const { data: entries, isLoading, isError, error } = useJournalList(accessKey);
+  const { entries, isLoading, isError, error } = useGetJournalList(accessKey);
 
   // If the backend returned 401, show the lock screen
   const isUnauthorized = isError && error?.status === 401;

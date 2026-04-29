@@ -1,7 +1,7 @@
 import Journal from "../models/Journal.js";
 
 
-export const getAllJournalEntries = async (req, res) => {
+export const getJournalList = async (req, res) => {
   try {
     const entries = await Journal.find()
       .sort({ pinned: -1, updatedAt: -1 })

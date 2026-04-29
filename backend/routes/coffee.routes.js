@@ -1,14 +1,14 @@
 import { Router } from "express";
 import {
   claimCoffee,
-  getCoffeeClaims,
+//   getCoffeeClaims,
   updateCoffeeCredits,
 } from "../controllers/coffee.controller.js";
 
 const router = Router();
 
+// router.get("/claims", getCoffeeClaims);
 router.post("/claim", claimCoffee);
 router.patch("/", updateCoffeeCredits);
-router.get("/claims", getCoffeeClaims);
 
 export default router;

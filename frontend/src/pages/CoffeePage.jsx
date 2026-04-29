@@ -13,15 +13,11 @@ import {
 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
-import { useCoffeeStore } from "../store/store";
-import {
-  useStats,
-  useUpdateCoffeeCredits,
-  useClaimCoffee,
-} from "../hooks/useApi";
+import { SECONDS_PER_CREDIT, useCoffeeStore } from "../store/store";
 import { formatTime } from "../utils/constants";
+import { useClaimCoffee, useUpdateCoffeeCredits } from "../hooks/useCoffee";
+import { useStats } from "../hooks/useStats";
 
-const SECONDS_PER_CREDIT = 900;
 const CREDITS_PER_CUP = 10;
 
 const COFFEE_MENU = [
@@ -84,9 +80,9 @@ export default function CoffeePage() {
     setTotalCredits,
   } = useCoffeeStore();
 
-  const { data: stats } = useStats();
-  const updateCredits = useUpdateCoffeeCredits();
-  const claimCoffeeMut = useClaimCoffee();
+  const { stats } = useStats();
+  const { updateCoffeeCredits } = useUpdateCoffeeCredits();
+  const { claimCoffee, isClaiming } = useClaimCoffee();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedDrink, setSelectedDrink] = useState(COFFEE_MENU[0]);
@@ -107,7 +103,7 @@ export default function CoffeePage() {
     if (!pendingCreditSync) return;
 
     // Sync the new total to the DB, then clear the flag.
-    updateCredits.mutateAsync(totalCreditsEarned).then(() => {
+    updateCoffeeCredits(totalCreditsEarned).then(() => {
       clearPendingSync();
       setLastCreditCount((n) => (n ?? 0) + 1); // trigger the pop animation
     });
@@ -121,13 +117,13 @@ export default function CoffeePage() {
 
   const handleStop = async () => {
     const newTotal = stopTimer();
-    await updateCredits.mutateAsync(newTotal);
+    await updateCoffeeCredits(newTotal);
   };
 
   const handleClaim = async () => {
     setClaimError(null);
     try {
-      const data = await claimCoffeeMut.mutateAsync({
+      const data = await claimCoffee({
         label: selectedDrink.label,
         emoji: selectedDrink.emoji,
       });
@@ -521,19 +517,19 @@ export default function CoffeePage() {
 
             <motion.button
               onClick={handleClaim}
-              disabled={claimCoffeeMut.isPending}
+              disabled={isClaiming}
               className="w-full flex items-center justify-center gap-3 py-4 rounded-xl font-bold text-base text-navy-950 relative overflow-hidden disabled:opacity-70 disabled:cursor-not-allowed"
               style={{
                 background: "linear-gradient(135deg, #C9A84C 0%, #D4AF37 100%)",
                 boxShadow: "0 4px 28px rgba(201,168,76,0.3)",
               }}
               whileHover={{
-                scale: claimCoffeeMut.isPending ? 1 : 1.02,
+                scale: isClaiming ? 1 : 1.02,
                 boxShadow: "0 6px 36px rgba(201,168,76,0.45)",
               }}
-              whileTap={{ scale: claimCoffeeMut.isPending ? 1 : 0.97 }}
+              whileTap={{ scale: isClaiming ? 1 : 0.97 }}
             >
-              {claimCoffeeMut.isPending ? (
+              {isClaiming ? (
                 <span className="flex items-center gap-2">
                   <motion.span
                     animate={{ rotate: 360 }}

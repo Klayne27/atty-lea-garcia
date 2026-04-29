@@ -4,12 +4,12 @@ import { Heart, CheckCircle2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import { useUIStore } from "../store/store";
-import { useGrantForgiveness } from "../hooks/useApi";
 import { fireConfetti } from "../utils/constants";
+import { useGrantForgiveness } from "../hooks/useStats";
 
 export default function ForgivenessPage() {
   const { forgivenessGranted, grantForgiveness } = useUIStore();
-  const grantMutation = useGrantForgiveness();
+  const { grantForgivenessMutation, isGrantingForgiveness } = useGrantForgiveness();
   const [denyPos, setDenyPos] = useState({ x: 0, y: 0 });
 
   const handleDenyHover = () => {
@@ -17,56 +17,57 @@ export default function ForgivenessPage() {
   };
 
   const handleGrant = async () => {
-    await grantMutation.mutateAsync();
+    await grantForgivenessMutation();
     grantForgiveness();
     fireConfetti();
   };
 
   return (
-    <PageWrapper bgClassName="bg-navy-950" background={
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(ellipse 70% 55% at 50% 0%, rgba(35,8,12,0.9) 0%, transparent 65%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(ellipse 50% 40% at 15% 85%, rgba(201,168,76,0.05) 0%, transparent 55%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(ellipse 40% 35% at 85% 20%, rgba(180,60,80,0.05) 0%, transparent 55%)",
-          }}
-        />
-        {/* Heartbeat line */}
-        <svg
-          className="absolute bottom-16 left-0 right-0 w-full opacity-[0.045]"
-          height="60"
-          viewBox="0 0 800 60"
-          preserveAspectRatio="none"
-        >
-          <path
-            d="M0,30 L150,30 L180,10 L210,50 L240,5 L270,55 L300,30 L800,30"
-            stroke="#C9A84C"
-            strokeWidth="1.5"
-            fill="none"
+    <PageWrapper
+      bgClassName="bg-navy-950"
+      background={
+        <div className="absolute inset-0 pointer-events-none" aria-hidden>
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 70% 55% at 50% 0%, rgba(35,8,12,0.9) 0%, transparent 65%)",
+            }}
           />
-        </svg>
-      </div>
-    }
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 50% 40% at 15% 85%, rgba(201,168,76,0.05) 0%, transparent 55%)",
+            }}
+          />
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 40% 35% at 85% 20%, rgba(180,60,80,0.05) 0%, transparent 55%)",
+            }}
+          />
+          {/* Heartbeat line */}
+          <svg
+            className="absolute bottom-16 left-0 right-0 w-full opacity-[0.045]"
+            height="60"
+            viewBox="0 0 800 60"
+            preserveAspectRatio="none"
+          >
+            <path
+              d="M0,30 L150,30 L180,10 L210,50 L240,5 L270,55 L300,30 L800,30"
+              stroke="#C9A84C"
+              strokeWidth="1.5"
+              fill="none"
+            />
+          </svg>
+        </div>
+      }
     >
-
       <SectionHeader
         icon={Heart}
         title="Motion to Forgive"
@@ -219,7 +220,7 @@ export default function ForgivenessPage() {
                     boxShadow: "0 6px 28px rgba(201,168,76,0.4)",
                   }}
                   whileTap={{ scale: 0.96 }}
-                  disabled={grantMutation.isPending}
+                  disabled={isGrantingForgiveness}
                 >
                   <CheckCircle2 className="w-5 h-5" />
                   Grant

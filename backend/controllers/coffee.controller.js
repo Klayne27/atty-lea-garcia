@@ -2,21 +2,21 @@ import { getStats } from "../lib/helpers.js";
 
 const CREDITS_PER_CUP = 10;
 
-export const getCoffeeClaims = async (req, res) => {
-    try {
-      const { limit = 20 } = req.query;
-      const stats = await getStats();
-      const history = stats.coffeeClaimHistory.slice(0, parseInt(limit));
-      res.json({
-        success: true,
-        claimedCups: stats.claimedCups,
-        history,
-        total: stats.coffeeClaimHistory.length,
-      });
-    } catch (error) {
-      res.status(500).json({ success: false, message: error.message });
-    }
-}
+// export const getCoffeeClaims = async (req, res) => {
+//     try {
+//       const { limit = 20 } = req.query;
+//       const stats = await getStats();
+//       const history = stats.coffeeClaimHistory.slice(0, parseInt(limit));
+//       res.json({
+//         success: true,
+//         claimedCups: stats.claimedCups,
+//         history,
+//         total: stats.coffeeClaimHistory.length,
+//       });
+//     } catch (error) {
+//       res.status(500).json({ success: false, message: error.message });
+//     }
+// }
 
 export const updateCoffeeCredits = async (req, res) => {
    try {

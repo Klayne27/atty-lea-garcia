@@ -14,12 +14,12 @@ import {
   TriangleAlert,
 } from "lucide-react";
 import {
-  useJournalEntry,
-  useCreateEntry,
-  useUpdateEntry,
-  useDeleteEntry,
-  usePinEntry,
   uploadToCloudinary,
+  useCreateJournalEntry,
+  useDeleteJournalEntry,
+  useGetJournalEntryDetail,
+  useTogglePinJournalEntry,
+  useUpdateJournalEntry,
 } from "../hooks/useJournal";
 import { ImageLightbox } from "./ImageLightbox";
 
@@ -63,11 +63,11 @@ const fmtFull = (dateStr) =>
 
 export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) {
   // ── Remote data ──────────────────────────────────────────────────────────
-  const { data: entry, isLoading: loadingEntry } = useJournalEntry(accessKey, selectedId);
-  const createEntry = useCreateEntry(accessKey);
-  const updateEntry = useUpdateEntry(accessKey);
-  const deleteEntry = useDeleteEntry(accessKey);
-  const pinEntry = usePinEntry(accessKey);
+  const { entry, loadingEntry } = useGetJournalEntryDetail(accessKey, selectedId);
+  const { createEntry } = useCreateJournalEntry(accessKey);
+  const { updateEntry } = useUpdateJournalEntry(accessKey);
+  const { deleteEntry } = useDeleteJournalEntry(accessKey);
+  const { pinEntry } = useTogglePinJournalEntry(accessKey);
 
   // ── Local editor state ───────────────────────────────────────────────────
   const [title, setTitle] = useState("");
@@ -143,10 +143,10 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
     try {
       const payload = { title, body, mood, images };
       if (isNew) {
-        await createEntry.mutateAsync(payload);
-        clearForm()
+        await createEntry(payload);
+        clearForm();
       } else {
-        await updateEntry.mutateAsync({ id: selectedId, ...payload });
+        await updateEntry({ id: selectedId, ...payload });
       }
       setIsDirty(false);
       setSaveStatus("saved");
@@ -164,13 +164,13 @@ export default function JournalEditor({ accessKey, selectedId, onAfterDelete }) 
 
   // 2. Confirmed action - performs the delete
   const confirmDelete = () => {
-    deleteEntry.mutate(selectedId);
+    deleteEntry(selectedId);
     setShowDeleteModal(false);
     onAfterDelete?.();
   };
 
   const handlePin = () => {
-    if (selectedId) pinEntry.mutate(selectedId);
+    if (selectedId) pinEntry(selectedId);
   };
 
   // ── Image upload ─────────────────────────────────────────────────────────

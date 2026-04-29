@@ -3,15 +3,15 @@ import { requireJournalKey } from "../middleware/requireJournalKey.js";
 import {
   createJournalEntry,
   deleteJournalEntry,
-  getAllJournalEntries,
   getJournalEntryDetail,
+  getJournalList,
   togglePinJournalEntry,
   updateJournalEntry,
 } from "../controllers/journal.controller.js";
 
 const router = Router();
 
-router.get("/", requireJournalKey, getAllJournalEntries);
+router.get("/", requireJournalKey, getJournalList);
 router.get("/:id", requireJournalKey, getJournalEntryDetail);
 router.post("/", requireJournalKey, createJournalEntry);
 router.patch("/:id", requireJournalKey, updateJournalEntry);
