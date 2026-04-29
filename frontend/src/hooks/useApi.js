@@ -24,7 +24,7 @@ export const useDocket = () =>
     staleTime: 30000,
   });
 
-export const useAddDocketItem = () => {
+export const useAddDocket = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({ title, priority }) =>
@@ -33,7 +33,7 @@ export const useAddDocketItem = () => {
   });
 };
 
-export const useToggleDocketItem = () => {
+export const useToggleDocket = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => fetcher(`/docket/${id}`, { method: "PATCH" }),
@@ -53,7 +53,7 @@ export const useToggleDocketItem = () => {
   });
 };
 
-export const useDeleteDocketItem = () => {
+export const useDeleteDocket = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id) => fetcher(`/docket/${id}`, { method: "DELETE" }),
@@ -117,7 +117,6 @@ export const useClaimCoffee = () => {
 
 
 // ─── Amicus Briefs ─────────────────────────────────────────────────────────────
-
 // Fetch all briefs (newest first, as returned by the server)
 export const useBriefs = () =>
   useQuery({

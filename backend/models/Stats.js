@@ -1,34 +1,8 @@
 import mongoose from "mongoose";
-
-// ─── Sub-schemas ──────────────────────────────────────────────────────────────
-
-const DocketItemSchema = new mongoose.Schema({
-  id: { type: String, required: true },
-  title: { type: String, required: true },
-  caseNumber: { type: String },
-  completed: { type: Boolean, default: false },
-  completedAt: { type: Date, default: null },
-  priority: {
-    type: String,
-    enum: ["LOW", "MEDIUM", "HIGH", "URGENT"],
-    default: "MEDIUM",
-  },
-  createdAt: { type: Date, default: Date.now },
-});
-
-// Each redeemed coffee cup — stored directly on the Stats document so the
-// full claim history is one query away, no join needed.
-const CoffeeClaimSchema = new mongoose.Schema({
-  id: { type: String, required: true },
-  claimedAt: { type: Date, default: Date.now },
-  creditsSpent: { type: Number, default: 10 },
-  label: { type: String, required: true }, // drink name
-  emoji: { type: String, default: "☕" }, // optional emoji stored for display
-  cupNumber: { type: Number, required: true }, // running cup count for this user
-});
+import { CoffeeClaimSchema } from "./sub/CoffeeClaimSchema.js";
+import { DocketSchema } from "./sub/DocketSchema.js";
 
 // ─── Stats schema ─────────────────────────────────────────────────────────────
-
 const StatsSchema = new mongoose.Schema(
   {
     userId: { type: String, default: "future-attorney-cha", unique: true },
@@ -46,13 +20,9 @@ const StatsSchema = new mongoose.Schema(
     },
     forgivenessGrantedAt: { type: Date, default: null },
 
-    // ── Counters ──────────────────────────────────────────────────────────────
-    totalObjectionClicks: { type: Number, default: 0 },
-    totalPageVisits: { type: Number, default: 0 },
-
     // ── Docket ────────────────────────────────────────────────────────────────
     docket: {
-      type: [DocketItemSchema],
+      type: [DocketSchema],
       default: [
         {
           id: "case-001",

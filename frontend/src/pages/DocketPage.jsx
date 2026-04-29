@@ -5,9 +5,9 @@ import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import {
   useDocket,
-  useAddDocketItem,
-  useToggleDocketItem,
-  useDeleteDocketItem,
+  useAddDocket,
+  useToggleDocket,
+  useDeleteDocket,
 } from "../hooks/useApi";
 
 const PRIORITY_CONFIG = {
@@ -39,9 +39,9 @@ const cardGrad = (completed) =>
 
 export default function DocketPage() {
   const { data: docket, isLoading } = useDocket();
-  const addItem = useAddDocketItem();
-  const toggleItem = useToggleDocketItem();
-  const deleteItem = useDeleteDocketItem();
+  const addItem = useAddDocket();
+  const toggleItem = useToggleDocket();
+  const deleteItem = useDeleteDocket();
 
   const [newTitle, setNewTitle] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
