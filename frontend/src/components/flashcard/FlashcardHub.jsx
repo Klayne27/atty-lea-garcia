@@ -190,7 +190,7 @@ export default function FlashcardHub() {
         ))}
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto py-16 md:py-20 px-6">
+      <div className="relative z-10 max-w-7xl mx-auto py-16 md:py-20 px-6">
         {/* ── Page header ──────────────────────────────────────────────────── */}
         <motion.div
           className="mb-10"

@@ -142,12 +142,12 @@ export default function SummaryPage() {
     <div className="relative min-h-screen bg-[#060e1a] text-cream selection:bg-gold-400/30">
       <Backdrop />
       <CommandPalette />
-      <section className="py-16 md:py-20 px-6 max-w-6xl mx-auto">
+      <section className="py-16 md:py-20 px-6 max-w-7xl mx-auto">
         <motion.div variants={staggerContainer} initial="hidden" animate="show">
           {/* ── HEADER ──────────────────────────────────────────────────────────── */}
           <motion.div variants={fadeUp} className="relative mb-14">
             {/* decorative ruled lines */}
-            <svg
+            {/* <svg
               className="absolute -left-6 top-0 opacity-20 pointer-events-none"
               width="3"
               height="120"
@@ -162,7 +162,7 @@ export default function SummaryPage() {
                 strokeWidth="1"
                 strokeDasharray="4 6"
               />
-            </svg>
+            </svg> */}
 
             <div className="flex items-center gap-3 mb-4">
               <div className="relative">
@@ -177,7 +177,7 @@ export default function SummaryPage() {
             <h1 className="font-display text-5xl md:text-7xl text-cream font-black leading-[0.9] tracking-tight mb-3">
               The{" "}
               <span className="relative inline-block" style={{ color: "#C9A84C" }}>
-                Full Picture
+                Codex
                 {/* underline slash */}
                 <svg
                   className="absolute -bottom-1 left-0 w-full"

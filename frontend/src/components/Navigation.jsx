@@ -9,7 +9,7 @@ export default function Navigation() {
 
   return (
     <nav className="fixed top-0 left-0 right-0 z-[1001] glass-nav border-b border-gold-400/10">
-      <div className="max-w-6xl mx-auto px-6 py-3.5 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-6 py-3.5 flex items-center justify-between">
         {/* Logo */}
         <NavLink to="/" className="flex items-center gap-2.5 group">
           <Scale className="w-5 h-5 text-gold-400 group-hover:rotate-12 transition-transform duration-300" />

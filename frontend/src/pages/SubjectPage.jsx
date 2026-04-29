@@ -278,7 +278,7 @@ export default function SubjectPage() {
       <PageBackdrop color={color} />
       <CommandPalette />
 
-      <div className="relative z-10 max-w-6xl mx-auto py-16 md:py-20 px-6">
+      <div className="relative z-10 max-w-7xl mx-auto py-16 md:py-20 px-6">
         {/* ── SUBJECT HEADER ──────────────────────────────────────────────────── */}
         <motion.div
           className="mb-10"
@@ -632,7 +632,7 @@ export default function SubjectPage() {
                     background: `linear-gradient(90deg, ${color}20, transparent)`,
                   }}
                 />
-                <span className="text-cream/10 font-mono text-[9px] uppercase tracking-[0.3em]">
+                <span className="text-cream/30 font-mono text-[9px] uppercase tracking-[0.3em]">
                   {total} topics
                 </span>
                 <div
@@ -708,13 +708,13 @@ export default function SubjectPage() {
                   <Scale className="w-2.5 h-2.5" style={{ color: `${color}80` }} />
                 </div>
                 <p
-                  className="font-mono text-[10px] uppercase tracking-[0.25em]"
+                  className="font-mono text-[12px] uppercase tracking-[0.25em]"
                   style={{ color: `${color}60` }}
                 >
                   Section Breakdown
                 </p>
               </div>
-              <p className="text-cream/20 font-serif italic text-xs mb-5">
+              <p className="text-cream/30 font-serif italic text-sm mb-5">
                 Completed vs pending per top-level section
               </p>
 

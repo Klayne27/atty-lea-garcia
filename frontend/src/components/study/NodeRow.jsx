@@ -76,7 +76,7 @@ export default function NodeRow({
   // Visual depth rules
   const indentLeft = node.depth * INDENT_PX;
   const fontSize =
-    node.depth === 0 ? "text-sm" : node.depth === 1 ? "text-sm" : "text-xs";
+    node.depth === 0 ? "text-md" : node.depth === 1 ? "text-md" : "text-sm";
   const titleOpacity = node.completed ? "opacity-40 line-through" : "opacity-90";
   const rowBg = isHighlighted ? "rgba(201,168,76,0.08)" : "transparent";
 
@@ -266,7 +266,7 @@ export default function NodeRow({
                 onChange={handleNotesChange}
                 placeholder="Add a note… auto-saved"
                 rows={3}
-                className="w-full rounded-xl px-3 py-2.5 text-cream/70 text-xs font-serif placeholder-cream/20 resize-none focus:outline-none transition-all"
+                className="w-full rounded-xl px-3 py-2.5 text-cream/70 text-sm font-serif placeholder-cream/20 resize-none focus:outline-none transition-all"
                 style={{
                   background: "rgba(6,14,26,0.6)",
                   border: `1px solid ${subjectColor}25`,

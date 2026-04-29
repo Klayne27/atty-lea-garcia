@@ -39,20 +39,26 @@ export default function FlashcardCreator() {
 
   // ── Pre-link from NodeRow ──────────────────────────────────────────────────
   useEffect(() => {
-    if (flashcardCreatorOpen) {
-      if (flashcardCreatorNode) {
+    if (!flashcardCreatorOpen) return;
+
+    if (flashcardCreatorNode) {
+      setTimeout(() => {
         setLinkedNode(flashcardCreatorNode);
         setShowNodeSearch(false);
-        // Focus front field after brief delay for animation
-        setTimeout(() => frontRef.current?.focus(), 320);
-      } else {
+        setFront("");
+        setBack("");
+        setNodeQuery("");
+        frontRef.current?.focus();
+      }, 0);
+    } else {
+      setTimeout(() => {
         setLinkedNode(null);
         setShowNodeSearch(true);
-        setTimeout(() => searchInputRef.current?.focus(), 320);
-      }
-      setFront("");
-      setBack("");
-      setNodeQuery("");
+        setFront("");
+        setBack("");
+        setNodeQuery("");
+        searchInputRef.current?.focus();
+      }, 0);
     }
   }, [flashcardCreatorOpen, flashcardCreatorNode]);
 
