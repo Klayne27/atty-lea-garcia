@@ -1,0 +1,24 @@
+The user wants me to build a comprehensive Flashcard system. Let me break down all the tasks:
+
+Task 1: Smart Creator Component - Modal with search-as-you-type for SyllabusNodes, fields for front/back, links to a node
+Task 2: getCardsForNode(targetNodeId) - finds cards for a node AND cards linked to any descendant (where path contains targetNodeId)
+Task 3: Flashcard Hub UI with topic selector, card count, 3D flip animation, empty state
+Plus: Add flashcard creation button in NodeRow (beside notes button)
+
+This is a lot of code. Let me plan what files I need to deliver:
+
+Mongoose Model: Flashcard.js
+API routes: flashcardController.js (CRUD + search nodes)
+API client: flashcardApi.js
+React Query hooks: useFlashcards.js
+Smart Creator Modal: FlashcardCreator.jsx
+Flashcard Hub Page: FlashcardHub.jsx or page
+Flashcard Card component: FlashCard.jsx (3D flip)
+Updated NodeRow: add flashcard button beside notes
+
+Let me also think about the getCardsForNode logic:
+
+Cards where nodeId === targetNodeId OR
+Cards where path array contains targetNodeId
+
+Wait, looking at the sample flashcard: { front, back, nodeId, subjectId, path } — the flashcard itself has a path array. So the path on the flashcard mirrors the path of its linked SyllabusNode. This makes the query simple on the backend.

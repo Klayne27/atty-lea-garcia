@@ -12,6 +12,7 @@ import ScrollToTop from "./utils/ScrollToTop";
 import JournalPage from "./pages/JournalPage";
 import SubjectPage from "./pages/SubjectPage";
 import SummaryPage from "./pages/SummaryPage";
+import FlashcardHub from "./components/flashcard/FlashcardHub";
 
 export default function App() {
   return (
@@ -30,6 +31,7 @@ export default function App() {
           <Route path="amicus" element={<AmicusBriefPage />} />
           <Route path="study" element={<SummaryPage />} />
           <Route path="study/:slug" element={<SubjectPage />} />
+          <Route path="study/:slug/flashcards" element={<FlashcardHub />} /> {/* ← add */}
         </Route>
 
         {/*

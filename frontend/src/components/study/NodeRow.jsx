@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronRight, FileText, Check } from "lucide-react";
+import { ChevronRight, FileText, Check, BookOpen } from "lucide-react";
 import { useToggleNode, useUpdateNotes } from "../../hooks/useSyllabus";
 import { useStudyStore } from "../../store/studyStore";
 
@@ -26,16 +26,17 @@ export default function NodeRow({
   subjectColor,
 }) {
   const [showNotes, setShowNotes] = useState(false);
-  const [notesValue, setNotesValue] = useState(node.notes ?? "");
+  const [notesDraft, setNotesDraft] = useState(node.notes ?? "");
   const [notesDirty, setNotesDirty] = useState(false);
   const debounceRef = useRef(null);
   const rowRef = useRef(null);
 
-  const { highlightNodeId, clearHighlight } = useStudyStore();
+  const { highlightNodeId, clearHighlight, openFlashcardCreator } = useStudyStore();
   const isHighlighted = highlightNodeId === node._id.toString();
 
   const toggleMutation = useToggleNode();
   const notesMutation = useUpdateNotes();
+  const currentNotes = notesDirty ? notesDraft : (node.notes ?? "");
 
   // Scroll into view when highlighted from search
   useEffect(() => {
@@ -43,11 +44,6 @@ export default function NodeRow({
       rowRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
   }, [isHighlighted]);
-
-  // Keep local notes in sync if server updates
-  useEffect(() => {
-    if (!notesDirty) setNotesValue(node.notes ?? "");
-  }, [node.notes, notesDirty]);
 
   const handleCheck = (e) => {
     e.stopPropagation();
@@ -57,17 +53,21 @@ export default function NodeRow({
   const handleNotesChange = useCallback(
     (e) => {
       const val = e.target.value;
-      setNotesValue(val);
+      setNotesDraft(val);
       setNotesDirty(true);
 
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = setTimeout(() => {
-        notesMutation.mutate({
-          nodeId: node._id.toString(),
-          notes: val,
-          subjectSlug,
-        });
-        setNotesDirty(false);
+        notesMutation.mutate(
+          {
+            nodeId: node._id.toString(),
+            notes: val,
+            subjectSlug,
+          },
+          {
+            onSuccess: () => setNotesDirty(false),
+          },
+        );
       }, 800);
     },
     [node._id, subjectSlug, notesMutation],
@@ -169,17 +169,82 @@ export default function NodeRow({
           </span>
         </button>
 
-        {/* Notes toggle — visible on hover */}
-        <button
-          onClick={() => setShowNotes((v) => !v)}
-          className={`flex-shrink-0 w-8 h-9 flex items-center justify-center ${notesValue ? "opacity-100" : ""} opacity-0 group-hover:opacity-100 transition-opacity`}
-          aria-label="Toggle notes"
-        >
-          <FileText
-            className="w-3.5 h-3.5 transition-colors"
-            style={{ color: notesValue ? subjectColor : "rgba(255,255,255,0.25)" }}
-          />
-        </button>
+        <div className="flex gap-1">
+          {/* Flashcard toggle — visible on hover */}
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              openFlashcardCreator({
+                _id: node._id,
+                title: node.title,
+                subjectId: node.subjectId,
+              });
+            }}
+            title="New flashcard for this topic"
+            className="flex items-center gap-1 font-mono text-[10px] px-2 py-1 rounded
+             transition-all opacity-0 group-hover:opacity-100"
+            style={{
+              background: `${subjectColor}0D`,
+              border: `1px solid ${subjectColor}20`,
+              color: `${subjectColor}60`,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = `${subjectColor}18`;
+              e.currentTarget.style.color = subjectColor;
+              e.currentTarget.style.borderColor = `${subjectColor}40`;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = `${subjectColor}0D`;
+              e.currentTarget.style.color = `${subjectColor}60`;
+              e.currentTarget.style.borderColor = `${subjectColor}20`;
+            }}
+          >
+            <BookOpen className="w-3 h-3" />
+            {/* <span>+Card</span> */}
+          </button>
+
+          {/* Notes toggle — visible on hover */}
+          <button
+            onClick={() => setShowNotes((v) => !v)}
+            className={`flex items-center justify-center rounded gap-1 font-mono text-[10px] px-2 py-1 transition-all ${
+              currentNotes ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+            }`}
+            aria-label="Toggle notes"
+            style={{
+              background: currentNotes
+                ? `${subjectColor}0D`
+                : "rgba(255, 255, 255, 0.05)",
+              border: `1px solid ${currentNotes ? `${subjectColor}20` : "rgba(255, 255, 255, 0.1)"}`,
+              color: currentNotes ? `${subjectColor}60` : "rgba(255, 255, 255, 0.4)",
+            }}
+            onMouseEnter={(e) => {
+              // Brighter Grey Hover Effect
+              e.currentTarget.style.background = currentNotes
+                ? `${subjectColor}18`
+                : "rgba(255, 255, 255, 0.12)";
+              e.currentTarget.style.color = currentNotes
+                ? subjectColor
+                : "rgba(255, 255, 255, 0.9)";
+              e.currentTarget.style.borderColor = currentNotes
+                ? `${subjectColor}40`
+                : "rgba(255, 255, 255, 0.3)";
+            }}
+            onMouseLeave={(e) => {
+              // Revert to initial state
+              e.currentTarget.style.background = currentNotes
+                ? `${subjectColor}0D`
+                : "rgba(255, 255, 255, 0.05)";
+              e.currentTarget.style.color = currentNotes
+                ? `${subjectColor}60`
+                : "rgba(255, 255, 255, 0.4)";
+              e.currentTarget.style.borderColor = currentNotes
+                ? `${subjectColor}20`
+                : "rgba(255, 255, 255, 0.1)";
+            }}
+          >
+            <FileText className="w-3 h-3 transition-colors" />
+          </button>
+        </div>
       </motion.div>
 
       {/* Notes textarea — inline */}
@@ -197,7 +262,7 @@ export default function NodeRow({
               style={{ marginLeft: indentLeft + 70 }}
             >
               <textarea
-                value={notesValue}
+                value={currentNotes}
                 onChange={handleNotesChange}
                 placeholder="Add a note… auto-saved"
                 rows={3}

@@ -25,6 +25,9 @@ export const useStudyStore = create(
       searchQuery: "",
       highlightNodeId: null,
 
+      flashcardCreatorOpen: false,
+      flashcardCreatorNode: null,
+
       // ── Actions ───────────────────────────────────────────────────────────────
 
       /** Toggle a node's expanded state in the tree accordion. */
@@ -76,6 +79,12 @@ export const useStudyStore = create(
         });
       },
       clearSubjectFilter: () => set({ subjectFilter: [] }),
+
+      openFlashcardCreator: (node = null) =>
+        set({ flashcardCreatorOpen: true, flashcardCreatorNode: node ?? null }),
+
+      closeFlashcardCreator: () =>
+        set({ flashcardCreatorOpen: false, flashcardCreatorNode: null }),
     }),
     {
       name: "atty-cha-study",

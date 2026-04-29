@@ -9,6 +9,7 @@ import {
   ChevronsDownUp,
   ChevronsUpDown,
   Scale,
+  BookOpen,
 } from "lucide-react";
 import { useSubjectTree } from "../hooks/useSyllabus";
 import { useResetSubject } from "../hooks/useSyllabus";
@@ -245,7 +246,7 @@ export default function SubjectPage() {
 
   const completed = rawNodes.filter((n) => n.completed).length;
   const total = rawNodes.length;
-  const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+  const percent = total > 0 ? ((completed / total) * 100).toFixed(2) : 0;
   const pending = total - completed;
   const color = subject?.color ?? "#C9A84C";
 
@@ -306,7 +307,7 @@ export default function SubjectPage() {
           >
             {/* Progress ring */}
             <div className="relative flex-shrink-0">
-              <ProgressRing percent={percent} color={color} size={88} strokeWidth={7}>
+              <ProgressRing percent={percent} color={color} size={110} strokeWidth={7}>
                 <div className="text-center">
                   <p className="font-display text-xl font-bold" style={{ color }}>
                     {percent}%
@@ -355,6 +356,31 @@ export default function SubjectPage() {
               <ActionButton onClick={collapseAll} title="Collapse all" color={color}>
                 <ChevronsDownUp className="w-4 h-4" />
               </ActionButton>
+              <Link
+                to={`/study/${slug}/flashcards`}
+                className="flex items-center gap-1.5 font-mono text-xs transition-all duration-200"
+                style={{
+                  padding: "8px 18px 8px 12px",
+                  clipPath:
+                    "polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)",
+                  background: "rgba(255,255,255,0.03)",
+                  border: `1px solid rgba(255,255,255,0.08)`,
+                  color: "rgba(245,240,232,0.3)",
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = `${color}10`;
+                  e.currentTarget.style.color = color;
+                  e.currentTarget.style.borderColor = `${color}30`;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = "rgba(255,255,255,0.03)";
+                  e.currentTarget.style.color = "rgba(245,240,232,0.3)";
+                  e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)";
+                }}
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                Flashcards
+              </Link>
               <button
                 onClick={handleReset}
                 disabled={resetMutation.isPending}

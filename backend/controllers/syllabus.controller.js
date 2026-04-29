@@ -26,7 +26,7 @@ export async function getSubjects(req, res) {
 
     const result = subjects.map((sub) => {
       const s = statsMap[sub._id.toString()] ?? { total: 0, completed: 0 };
-      const percent = s.total > 0 ? Math.round((s.completed / s.total) * 100) : 0;
+      const percent = s.total > 0 ? ((s.completed / s.total) * 100).toFixed(2) : 0;
       return {
         _id: sub._id,
         name: sub.name,

@@ -8,6 +8,7 @@ import { useCoffeeStore } from "./store/store";
 import FloatingPlayer from "./components/FloatingPlayer";
 import { MusicProvider } from "./context/MusicContext";
 import CommandPalette from "./components/study/CommandPalette";
+import FlashcardCreator from "./components/flashcard/FlashCardCreator";
 
 export default function RootLayout() {
   const logInteraction = useLogInteraction();
@@ -66,6 +67,7 @@ export default function RootLayout() {
         {/* Persistent floating player — renders above everything, survives page changes */}
         <FloatingPlayer />
         <CommandPalette />
+        <FlashcardCreator /> {/* ← add */}
       </div>
     </MusicProvider>
   );
