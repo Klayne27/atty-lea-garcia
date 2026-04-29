@@ -1,4 +1,6 @@
-import { getStats } from "../lib/helpers";
+import { getStats } from "../lib/helpers.js";
+import { v4 as uuidv4 } from "uuid";
+
 
 export const getDocket = async (req, res) => {
   try {

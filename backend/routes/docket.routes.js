@@ -4,13 +4,13 @@ import {
   deleteDocket,
   getDocket,
   toggleDocket,
-} from "../controllers/docket.controller";
+} from "../controllers/docket.controller.js";
 
 const router = Router();
 
-router.get("/docket", getDocket);
-router.post("/docket", createDocket);
-router.patch("/docket/:id", toggleDocket);
-router.delete("/docket/:id", deleteDocket);
+router.get("/", getDocket);
+router.post("/", createDocket);
+router.patch("/:id", toggleDocket);
+router.delete("/:id", deleteDocket);
 
 export default router;

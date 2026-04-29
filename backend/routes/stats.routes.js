@@ -1,8 +1,9 @@
-import {Router} from "express"
-import { getChaStats } from "../controllers/stats.controller";
+import { Router } from "express";
+import { forgiveWayne, getChaStats } from "../controllers/stats.controller.js";
 
-const router = Router()
+const router = Router();
 
-router.get("/stats", getChaStats);
+router.get("/", getChaStats);
+router.post("/forgiveness", forgiveWayne);
 
-export default router
+export default router;

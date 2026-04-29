@@ -584,7 +584,7 @@ export default function CoffeePage() {
               Enjoy your {justClaimed.label}!
             </p>
             <p className="text-cream/45 font-serif italic text-sm mt-1">
-              Cup #{justClaimed.cupNumber} · Logged to your permanent record, Counselor.
+              Cup #{justClaimed.cupNumber} · Logged to your permanent record, Attorney.
             </p>
           </motion.div>
         )}

@@ -4,12 +4,14 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import connectDB from "./connection.js";
-import apiRoutes from "./routes/api.js";
-import journalRoutes from "./routes/journal.js"; // ← NEW
+// import apiRoutes from "./routes/api.js";
+import journalRoutes from "./routes/journal.routes.js"; 
 import syllabusRoutes from "./routes/syllabus.routes.js";
 import flashcardRoutes from "./routes/flashcard.routes.js";
-
-
+import docketRoutes from "./routes/docket.routes.js";
+import briefRoutes from "./routes/brief.routes.js";
+import coffeeRoutes from "./routes/coffee.routes.js";
+import statsRoutes from "./routes/stats.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
@@ -39,10 +41,14 @@ app.use(express.json({ limit: "10mb" }));
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use("/api", apiRoutes);
+// app.use("/api", apiRoutes);
 app.use("/api/journal", journalRoutes); // ← NEW — protected by requireJournalKey
 app.use("/api/syllabus", syllabusRoutes);
 app.use("/api/flashcards", flashcardRoutes);
+app.use("/api/briefs", briefRoutes);
+app.use("/api/docket", docketRoutes);
+app.use("/api/stats", statsRoutes);
+app.use("/api/coffee", coffeeRoutes);
 
 
 app.get("/health", (req, res) => {

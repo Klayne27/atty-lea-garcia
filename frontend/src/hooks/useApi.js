@@ -74,7 +74,7 @@ export const useUpdateCoffeeCredits = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (credits) =>
-      fetcher("/stats/coffee", { method: "PATCH", body: JSON.stringify({ credits }) }),
+      fetcher("/coffee", { method: "PATCH", body: JSON.stringify({ credits }) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["stats"] }),
   });
 };
@@ -96,7 +96,7 @@ export const useClaimCoffee = () => {
 
   return useMutation({
     mutationFn: ({ label, emoji }) =>
-      fetcher("/stats/coffee/claim", {
+      fetcher("/coffee/claim", {
         method: "POST",
         body: JSON.stringify({ label, emoji }),
       }),
