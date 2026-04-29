@@ -8,7 +8,6 @@ import {
   useAddDocketItem,
   useToggleDocketItem,
   useDeleteDocketItem,
-  useLogInteraction,
 } from "../hooks/useApi";
 
 const PRIORITY_CONFIG = {
@@ -43,7 +42,6 @@ export default function DocketPage() {
   const addItem = useAddDocketItem();
   const toggleItem = useToggleDocketItem();
   const deleteItem = useDeleteDocketItem();
-  const logInteraction = useLogInteraction();
 
   const [newTitle, setNewTitle] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
@@ -55,11 +53,6 @@ export default function DocketPage() {
 
   const handleToggle = (item) => {
     toggleItem.mutate(item.id);
-    if (!item.completed)
-      logInteraction.mutate({
-        type: "DOCKET_ITEM_COMPLETED",
-        metadata: { title: item.title },
-      });
   };
 
   const handleDelete = (id) => {

@@ -85,7 +85,6 @@ export const useGrantForgiveness = () => {
     mutationFn: () => fetcher("/stats/forgiveness", { method: "POST" }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["stats"] });
-      qc.invalidateQueries({ queryKey: ["interactions"] });
     },
   });
 };
@@ -112,31 +111,10 @@ export const useClaimCoffee = () => {
     onSuccess: (data) => {
       setTotalCredits(data.coffeeCredits);
       qc.invalidateQueries({ queryKey: ["stats"] });
-      qc.invalidateQueries({ queryKey: ["admin-summary"] });
     },
   });
 };
 
-// ─── Interactions ──────────────────────────────────────────────────────────────
-export const useLogInteraction = () => {
-  const sessionId = useUIStore((s) => s.sessionId);
-  return useMutation({
-    mutationFn: ({ type, metadata }) =>
-      fetcher("/interactions", {
-        method: "POST",
-        body: JSON.stringify({ type, metadata, sessionId }),
-      }),
-  });
-};
-
-// ─── Admin ─────────────────────────────────────────────────────────────────────
-export const useAdminSummary = () =>
-  useQuery({
-    queryKey: ["admin-summary"],
-    queryFn: () => fetcher("/admin/summary"),
-    select: (data) => data.summary,
-    staleTime: 5000,
-  });
 
 // ─── Amicus Briefs ─────────────────────────────────────────────────────────────
 

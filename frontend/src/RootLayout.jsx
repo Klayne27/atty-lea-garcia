@@ -2,8 +2,6 @@ import { useEffect } from "react";
 import { Outlet } from "react-router-dom";
 import Navigation from "./components/Navigation";
 import Footer from "./components/Footer";
-import AdminView from "./components/AdminView";
-import { useLogInteraction } from "./hooks/useApi";
 import { useCoffeeStore } from "./store/store";
 import FloatingPlayer from "./components/FloatingPlayer";
 import { MusicProvider } from "./context/MusicContext";
@@ -11,18 +9,8 @@ import CommandPalette from "./components/study/CommandPalette";
 import FlashcardCreator from "./components/flashcard/FlashCardCreator";
 
 export default function RootLayout() {
-  const logInteraction = useLogInteraction();
   const rehydrateTimer = useCoffeeStore((s) => s.rehydrateTimer);
   const checkAndAwardCredits = useCoffeeStore((s) => s._checkAndAwardCredits);
-
-  // Log page visit once
-  useEffect(() => {
-    logInteraction.mutate({
-      type: "PAGE_VISIT",
-      metadata: { userAgent: navigator.userAgent },
-    });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   // Restore timer state after a page reload
   useEffect(() => {

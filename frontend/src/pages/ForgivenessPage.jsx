@@ -4,18 +4,16 @@ import { Heart, CheckCircle2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import { useUIStore } from "../store/store";
-import { useGrantForgiveness, useLogInteraction } from "../hooks/useApi";
+import { useGrantForgiveness } from "../hooks/useApi";
 import { fireConfetti } from "../utils/constants";
 
 export default function ForgivenessPage() {
   const { forgivenessGranted, grantForgiveness } = useUIStore();
   const grantMutation = useGrantForgiveness();
-  const logInteraction = useLogInteraction();
   const [denyPos, setDenyPos] = useState({ x: 0, y: 0 });
 
   const handleDenyHover = () => {
     setDenyPos({ x: (Math.random() - 0.5) * 300, y: (Math.random() - 0.5) * 150 });
-    logInteraction.mutate({ type: "FORGIVENESS_DENIED_ATTEMPT" });
   };
 
   const handleGrant = async () => {

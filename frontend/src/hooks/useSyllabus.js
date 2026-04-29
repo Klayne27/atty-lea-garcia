@@ -178,7 +178,6 @@ export function useToggleNode() {
         };
       });
  
-      // Refresh summary stats badge
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.subjects });
     },
  

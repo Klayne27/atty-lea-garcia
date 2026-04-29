@@ -18,7 +18,6 @@ import {
   useStats,
   useUpdateCoffeeCredits,
   useClaimCoffee,
-  useLogInteraction,
 } from "../hooks/useApi";
 import { formatTime } from "../utils/constants";
 
@@ -88,7 +87,6 @@ export default function CoffeePage() {
   const { data: stats } = useStats();
   const updateCredits = useUpdateCoffeeCredits();
   const claimCoffeeMut = useClaimCoffee();
-  const logInteraction = useLogInteraction();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedDrink, setSelectedDrink] = useState(COFFEE_MENU[0]);
@@ -119,16 +117,11 @@ export default function CoffeePage() {
 
   const handleStart = () => {
     startTimer();
-    logInteraction.mutate({ type: "COFFEE_TIMER_STARTED" });
   };
 
   const handleStop = async () => {
     const newTotal = stopTimer();
     await updateCredits.mutateAsync(newTotal);
-    logInteraction.mutate({
-      type: "COFFEE_TIMER_STOPPED",
-      metadata: { totalCredits: newTotal },
-    });
   };
 
   const handleClaim = async () => {

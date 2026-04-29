@@ -1,8 +1,7 @@
 import express from "express";
 import { v4 as uuidv4 } from "uuid";
-import Interaction from "../models/Interaction.js";
 import Stats from "../models/Stats.js";
-import Brief from "../models/Brief.js"; // ← new
+import Brief from "../models/Brief.js";
 
 const router = express.Router();
 
@@ -15,60 +14,7 @@ const getStats = async () => {
   return stats;
 };
 
-// ─── INTERACTIONS ──────────────────────────────────────────────────────────────
-
-// POST /api/interactions
-router.post("/interactions", async (req, res) => {
-  try {
-    const { type, metadata, sessionId } = req.body;
-
-    const interaction = await Interaction.create({
-      type,
-      metadata: metadata || {},
-      sessionId: sessionId || null,
-      timestamp: new Date(),
-    });
-
-    const stats = await getStats();
-    if (type === "PAGE_VISIT") {
-      stats.totalPageVisits += 1;
-      stats.lastVisit = new Date();
-    }
-    if (type === "OBJECTION_CLICKED") {
-      stats.totalObjectionClicks += 1;
-    }
-    if (type === "FORGIVENESS_GRANTED") {
-      stats.forgivenessStatus = "GRANTED";
-      stats.forgivenessGrantedAt = new Date();
-    }
-    await stats.save();
-
-    res.status(201).json({ success: true, interaction });
-  } catch (error) {
-    console.error("Interaction error:", error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// GET /api/interactions
-router.get("/interactions", async (req, res) => {
-  try {
-    const { type, limit = 50, skip = 0 } = req.query;
-    const filter = type ? { type } : {};
-    const interactions = await Interaction.find(filter)
-      .sort({ timestamp: -1 })
-      .limit(parseInt(limit))
-      .skip(parseInt(skip));
-    const total = await Interaction.countDocuments(filter);
-    res.json({ success: true, interactions, total });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
 // ─── DOCKET ───────────────────────────────────────────────────────────────────
-
-// GET /api/docket
 router.get("/docket", async (req, res) => {
   try {
     const stats = await getStats();
@@ -78,7 +24,6 @@ router.get("/docket", async (req, res) => {
   }
 });
 
-// POST /api/docket
 router.post("/docket", async (req, res) => {
   try {
     const { title, priority } = req.body;
@@ -92,17 +37,13 @@ router.post("/docket", async (req, res) => {
     };
     stats.docket.push(newItem);
     await stats.save();
-    await Interaction.create({
-      type: "DOCKET_ITEM_ADDED",
-      metadata: { title, itemId: newItem.id },
-    });
+
     res.status(201).json({ success: true, item: newItem, docket: stats.docket });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// PATCH /api/docket/:id
 router.patch("/docket/:id", async (req, res) => {
   try {
     const stats = await getStats();
@@ -113,19 +54,12 @@ router.patch("/docket/:id", async (req, res) => {
     item.completedAt = item.completed ? new Date() : null;
     await stats.save();
 
-    if (item.completed) {
-      await Interaction.create({
-        type: "DOCKET_ITEM_COMPLETED",
-        metadata: { title: item.title, itemId: item.id },
-      });
-    }
     res.json({ success: true, item, docket: stats.docket });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });
 
-// DELETE /api/docket/:id
 router.delete("/docket/:id", async (req, res) => {
   try {
     const stats = await getStats();
@@ -139,7 +73,6 @@ router.delete("/docket/:id", async (req, res) => {
 
 // ─── STATS ─────────────────────────────────────────────────────────────────────
 
-// GET /api/stats
 router.get("/stats", async (req, res) => {
   try {
     const stats = await getStats();
@@ -149,7 +82,6 @@ router.get("/stats", async (req, res) => {
   }
 });
 
-// PATCH /api/stats/coffee  —  raw credit sync (used by timer stop)
 router.patch("/stats/coffee", async (req, res) => {
   try {
     const { credits } = req.body;
@@ -163,8 +95,6 @@ router.patch("/stats/coffee", async (req, res) => {
 });
 
 // ─── COFFEE CLAIM ─────────────────────────────────────────────────────────────
-
-// POST /api/stats/coffee/claim
 router.post("/stats/coffee/claim", async (req, res) => {
   try {
     const { label = "Classic Espresso", emoji = "☕" } = req.body;
@@ -193,16 +123,6 @@ router.post("/stats/coffee/claim", async (req, res) => {
     stats.coffeeClaimHistory.unshift(claim);
     await stats.save();
 
-    await Interaction.create({
-      type: "COFFEE_CLAIMED",
-      metadata: {
-        drink: label,
-        emoji,
-        cupNumber: stats.claimedCups,
-        creditsSpent: CREDITS_PER_CUP,
-        remainingCredits: stats.coffeeCredits,
-      },
-    });
 
     res.status(201).json({
       success: true,
@@ -217,7 +137,6 @@ router.post("/stats/coffee/claim", async (req, res) => {
   }
 });
 
-// GET /api/stats/coffee/claims  —  paginated claim history
 router.get("/stats/coffee/claims", async (req, res) => {
   try {
     const { limit = 20 } = req.query;
@@ -236,7 +155,6 @@ router.get("/stats/coffee/claims", async (req, res) => {
 
 // ─── FORGIVENESS ──────────────────────────────────────────────────────────────
 
-// POST /api/stats/forgiveness
 router.post("/stats/forgiveness", async (req, res) => {
   try {
     const stats = await getStats();
@@ -244,10 +162,6 @@ router.post("/stats/forgiveness", async (req, res) => {
     stats.forgivenessGrantedAt = new Date();
     await stats.save();
 
-    await Interaction.create({
-      type: "FORGIVENESS_GRANTED",
-      metadata: { grantedAt: stats.forgivenessGrantedAt },
-    });
 
     res.json({
       success: true,
@@ -259,67 +173,8 @@ router.post("/stats/forgiveness", async (req, res) => {
   }
 });
 
-// ─── ADMIN ────────────────────────────────────────────────────────────────────
-
-// GET /api/admin/summary
-router.get("/admin/summary", async (req, res) => {
-  try {
-    const stats = await getStats();
-
-    const interactionCounts = await Interaction.aggregate([
-      { $group: { _id: "$type", count: { $sum: 1 } } },
-      { $sort: { count: -1 } },
-    ]);
-
-    const recentInteractions = await Interaction.find().sort({ timestamp: -1 }).limit(20);
-
-    const objectionTimeline = await Interaction.find({ type: "OBJECTION_CLICKED" })
-      .sort({ timestamp: -1 })
-      .limit(10)
-      .select("timestamp metadata");
-
-    const visitTimestamps = await Interaction.find({ type: "PAGE_VISIT" })
-      .sort({ timestamp: -1 })
-      .limit(10)
-      .select("timestamp sessionId");
-
-    const coffeeClaimTimeline = await Interaction.find({ type: "COFFEE_CLAIMED" })
-      .sort({ timestamp: -1 })
-      .limit(10)
-      .select("timestamp metadata");
-
-    const completedDocket = stats.docket.filter((d) => d.completed).length;
-    const totalDocket = stats.docket.length;
-
-    res.json({
-      success: true,
-      summary: {
-        overview: {
-          totalPageVisits: stats.totalPageVisits,
-          totalObjectionClicks: stats.totalObjectionClicks,
-          coffeeCredits: stats.coffeeCredits,
-          claimedCups: stats.claimedCups,
-          forgivenessStatus: stats.forgivenessStatus,
-          forgivenessGrantedAt: stats.forgivenessGrantedAt,
-          lastVisit: stats.lastVisit,
-          docketProgress: `${completedDocket}/${totalDocket} cases resolved`,
-        },
-        interactionBreakdown: interactionCounts,
-        recentInteractions,
-        objectionTimeline,
-        visitTimestamps,
-        coffeeClaimTimeline,
-        docket: stats.docket,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
 // ─── AMICUS BRIEFS ────────────────────────────────────────────────────────────
 
-// GET /api/briefs — newest first
 router.get("/briefs", async (req, res) => {
   try {
     const briefs = await Brief.find().sort({ createdAt: -1 });
@@ -329,16 +184,11 @@ router.get("/briefs", async (req, res) => {
   }
 });
 
-// POST /api/briefs — file a new brief
 router.post("/briefs", async (req, res) => {
   try {
     const { author, role, text, accent } = req.body;
     const brief = await Brief.create({ author, role, text, accent });
 
-    await Interaction.create({
-      type: "AMICUS_BRIEF_FILED",
-      metadata: { author: brief.author, briefId: brief._id },
-    });
 
     res.status(201).json({ success: true, brief });
   } catch (error) {
@@ -346,17 +196,12 @@ router.post("/briefs", async (req, res) => {
   }
 });
 
-// DELETE /api/briefs/:id — strike a brief from the record
 router.delete("/briefs/:id", async (req, res) => {
   try {
     const brief = await Brief.findByIdAndDelete(req.params.id);
     if (!brief)
       return res.status(404).json({ success: false, message: "Brief not found" });
 
-    await Interaction.create({
-      type: "AMICUS_BRIEF_DELETED",
-      metadata: { author: brief.author, briefId: brief._id },
-    });
 
     res.json({ success: true, message: "Brief stricken from the record." });
   } catch (error) {

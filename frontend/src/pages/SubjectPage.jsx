@@ -246,7 +246,7 @@ export default function SubjectPage() {
 
   const completed = rawNodes.filter((n) => n.completed).length;
   const total = rawNodes.length;
-  const percent = total > 0 ? ((completed / total) * 100).toFixed(2) : 0;
+  const percent = total > 0 ? ((completed / total) * 100).toFixed(1) : 0;
   const pending = total - completed;
   const color = subject?.color ?? "#C9A84C";
 

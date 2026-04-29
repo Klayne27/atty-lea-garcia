@@ -118,7 +118,7 @@ export default function SummaryPage() {
   const overallPct =
     totals.total > 0 ? Math.round((totals.completed / totals.total) * 100) : 0;
   const overAllPctWithDecimal =
-    totals.total > 0 ? ((totals.completed / totals.total) * 100).toFixed(2) : 0;
+    totals.total > 0 ? ((totals.completed / totals.total) * 100).toFixed(1) : 0;
 
   const barData = subjects.map((s) => ({
     name: s.name.replace(" Law", ""),

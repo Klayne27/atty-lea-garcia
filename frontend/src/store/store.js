@@ -167,12 +167,10 @@ export const useUIStore = create(
   persist(
     (set, get) => ({
       forgivenessGranted: false,
-      adminViewUnlocked: false,
       sessionId: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       objectionCount: 0,
 
       grantForgiveness: () => set({ forgivenessGranted: true }),
-      unlockAdminView: () => set({ adminViewUnlocked: true }),
       incrementObjection: () => set((s) => ({ objectionCount: s.objectionCount + 1 })),
       getSessionId: () => get().sessionId,
     }),

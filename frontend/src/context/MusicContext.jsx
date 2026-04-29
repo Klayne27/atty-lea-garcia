@@ -64,7 +64,6 @@ export function MusicProvider({ children }) {
 
     const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
 
-    // Global listeners to "unlock" audio on first interaction if autoplay is blocked
     window.addEventListener("click", startAudio);
     window.addEventListener("touchstart", startAudio);
 
