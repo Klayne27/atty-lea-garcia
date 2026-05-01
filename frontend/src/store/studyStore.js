@@ -27,6 +27,7 @@ export const useStudyStore = create(
 
       flashcardCreatorOpen: false,
       flashcardCreatorNode: null,
+      flashcardCreatorSubjectSlug: null,
 
       // ── Actions ───────────────────────────────────────────────────────────────
 
@@ -80,11 +81,19 @@ export const useStudyStore = create(
       },
       clearSubjectFilter: () => set({ subjectFilter: [] }),
 
-      openFlashcardCreator: (node = null) =>
-        set({ flashcardCreatorOpen: true, flashcardCreatorNode: node ?? null }),
+      openFlashcardCreator: (node = null, subjectSlug = null) =>
+        set({
+          flashcardCreatorOpen: true,
+          flashcardCreatorNode: node ?? null,
+          flashcardCreatorSubjectSlug: subjectSlug ?? null, // ← add
+        }),
 
       closeFlashcardCreator: () =>
-        set({ flashcardCreatorOpen: false, flashcardCreatorNode: null }),
+        set({
+          flashcardCreatorOpen: false,
+          flashcardCreatorNode: null,
+          flashcardCreatorSubjectSlug: null, // ← add
+        }),
     }),
     {
       name: "atty-cha-study",

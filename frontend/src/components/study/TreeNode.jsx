@@ -34,22 +34,20 @@ export default function TreeNode({ node, subjectSlug, subjectColor }) {
         {expanded && hasChildren && (
           <motion.div
             key="children"
+            className="overflow-hidden"
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="overflow-hidden"
           >
-            <div>
-              {node.children.map((child) => (
-                <TreeNode
-                  key={child._id}
-                  node={child}
-                  subjectSlug={subjectSlug}
-                  subjectColor={subjectColor}
-                />
-              ))}
-            </div>
+            {node.children.map((child) => (
+              <TreeNode
+                key={child._id}
+                node={child}
+                subjectSlug={subjectSlug}
+                subjectColor={subjectColor}
+              />
+            ))}
           </motion.div>
         )}
       </AnimatePresence>
