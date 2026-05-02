@@ -55,20 +55,26 @@ export default function FlashcardCreator() {
   // ── Reset on open ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!flashcardCreatorOpen) return;
-    setFront("");
-    setBack("");
-    setNodeQuery("");
-    setSearchAllSubjects(false);
 
-    if (flashcardCreatorNode) {
-      setLinkedNode(flashcardCreatorNode);
-      setShowNodeSearch(false);
-      setTimeout(() => frontRef.current?.focus(), 320);
-    } else {
-      setLinkedNode(null);
-      setShowNodeSearch(true);
-      setTimeout(() => searchInputRef.current?.focus(), 320);
-    }
+    // Use a single timeout to batch the reset logic
+    const timer = setTimeout(() => {
+      setFront("");
+      setBack("");
+      setNodeQuery("");
+      setSearchAllSubjects(false);
+
+      if (flashcardCreatorNode) {
+        setLinkedNode(flashcardCreatorNode);
+        setShowNodeSearch(false);
+        frontRef.current?.focus();
+      } else {
+        setLinkedNode(null);
+        setShowNodeSearch(true);
+        searchInputRef.current?.focus();
+      }
+    }, 10); // A tiny delay (10ms) is enough to avoid the cascading render error
+
+    return () => clearTimeout(timer);
   }, [flashcardCreatorOpen, flashcardCreatorNode]);
 
   // ── Search ────────────────────────────────────────────────────────────────
@@ -215,7 +221,7 @@ export default function FlashcardCreator() {
                     </label>
 
                     {/* Scope pill — only shown when there IS a subject scope */}
-                    {flashcardCreatorSubjectSlug && (
+                    {/* {flashcardCreatorSubjectSlug && (
                       <button
                         onClick={() => {
                           setSearchAllSubjects((v) => !v);
@@ -241,7 +247,7 @@ export default function FlashcardCreator() {
                           ? flashcardCreatorSubjectSlug.replace(/-/g, " ")
                           : "All subjects"}
                       </button>
-                    )}
+                    )} */}
                   </div>
 
                   {linkedNode && !showNodeSearch ? (
@@ -325,7 +331,7 @@ export default function FlashcardCreator() {
                                 >
                                   {flashcardCreatorSubjectSlug.replace(/-/g, " ")} only
                                 </span>
-                                <button
+                                {/* <button
                                   onClick={() => setSearchAllSubjects(true)}
                                   className="font-mono text-[9px] transition-colors"
                                   style={{ color: `${accentColor}45` }}
@@ -337,7 +343,7 @@ export default function FlashcardCreator() {
                                   }
                                 >
                                   search all →
-                                </button>
+                                </button> */}
                               </div>
                             )}
 
@@ -351,7 +357,7 @@ export default function FlashcardCreator() {
                                 <p className="font-mono text-xs text-cream/25">
                                   No results
                                 </p>
-                                {isScoped && (
+                                {/* {isScoped && (
                                   <button
                                     onClick={() => setSearchAllSubjects(true)}
                                     className="font-mono text-[10px] transition-colors flex items-center gap-1"
@@ -366,7 +372,7 @@ export default function FlashcardCreator() {
                                     <Globe className="w-3 h-3" />
                                     Try searching all subjects
                                   </button>
-                                )}
+                                )} */}
                               </div>
                             )}
 

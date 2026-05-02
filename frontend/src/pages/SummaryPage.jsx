@@ -669,9 +669,9 @@ export default function SummaryPage() {
             </div>
 
             <h1 className="font-display text-5xl md:text-7xl text-cream font-black leading-[0.9] tracking-tight mb-3">
-              The{" "}
+              Bar Coverage{" "}
               <span className="relative inline-block" style={{ color: "#C9A84C" }}>
-                Codex
+                2026
                 <svg
                   className="absolute -bottom-1 left-0 w-full"
                   height="6"
