@@ -6,7 +6,7 @@ import { useCoffeeStore } from "./store/store";
 import FloatingPlayer from "./components/FloatingPlayer";
 import { MusicProvider } from "./context/MusicContext";
 import CommandPalette from "./components/study/CommandPalette";
-import FlashcardCreator from "./components/flashcard/FlashCardCreator";
+import FlashcardCreator from "./components/flashcard/FlashcardCreator";
 
 export default function RootLayout() {
   const rehydrateTimer = useCoffeeStore((s) => s.rehydrateTimer);
