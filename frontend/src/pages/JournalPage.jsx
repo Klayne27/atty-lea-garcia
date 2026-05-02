@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Lock, Scale } from "lucide-react";
@@ -13,30 +13,24 @@ import { useJournalList } from "../hooks/useJournal";
 // A 401 response from the backend triggers the access-denied screen.
 
 export default function JournalPage() {
-  const { accessKey } = useParams(); // /secret-journal/:accessKey
+  const { accessKey } = useParams();
   const navigate = useNavigate();
 
-  const [selectedId, setSelectedId] = useState(null);
-  const [isNewEntry, setIsNewEntry] = useState(false);
+const [selectedId, setSelectedId] = useState(() => {
+  return null;
+});  const [isNewEntry, setIsNewEntry] = useState(false);
+  const hasAutoSelected = useRef(false); // Track initial load
 
-  // 1. Add Sidebar Width State
   const [sidebarWidth, setSidebarWidth] = useState(300);
   const [isResizing, setIsResizing] = useState(false);
 
-  // 2. Resizing Logic
-  const startResizing = useCallback(() => {
-    setIsResizing(true);
-  }, []);
-
-  const stopResizing = useCallback(() => {
-    setIsResizing(false);
-  }, []);
+  const startResizing = useCallback(() => setIsResizing(true), []);
+  const stopResizing = useCallback(() => setIsResizing(false), []);
 
   const resize = useCallback(
-    (mouseMoveEvent) => {
+    (e) => {
       if (isResizing) {
-        // Clamp the width between 240px and 600px
-        const newWidth = Math.min(Math.max(240, mouseMoveEvent.clientX), 900);
+        const newWidth = Math.min(Math.max(240, e.clientX), 900);
         setSidebarWidth(newWidth);
       }
     },
@@ -53,16 +47,18 @@ export default function JournalPage() {
   }, [resize, stopResizing]);
 
   const { data: entries, isLoading, isError, error } = useJournalList(accessKey);
-
-  // If the backend returned 401, show the lock screen
   const isUnauthorized = isError && error?.status === 401;
 
-  // Auto-select the first entry after initial load
-  useEffect(() => {
-    if (entries?.length > 0 && !selectedId && !isNewEntry) {
+  // FIXED AUTO-SELECT LOGIC
+useEffect(() => {
+  if (entries?.length > 0 && !hasAutoSelected.current && !isNewEntry && !selectedId) {
+    // Schedule the update for the next frame to avoid cascading render error
+    requestAnimationFrame(() => {
       setSelectedId(entries[0]._id);
-    }
-  }, [entries]);
+      hasAutoSelected.current = true;
+    });
+  }
+}, [entries, isNewEntry, selectedId]);
 
   const handleNewEntry = () => {
     setSelectedId(null);
@@ -77,14 +73,12 @@ export default function JournalPage() {
   const handleAfterDelete = () => {
     setSelectedId(null);
     setIsNewEntry(false);
+    // Reset auto-select so it picks the next available entry
+    hasAutoSelected.current = false;
   };
 
-  // ── Access denied ──────────────────────────────────────────────────────
-  if (isUnauthorized) {
-    return <AccessDenied />;
-  }
+  if (isUnauthorized) return <AccessDenied />;
 
-  // ── Active editor ID: null means "new" ─────────────────────────────────
   const editorId = isNewEntry ? null : selectedId;
 
   return (
@@ -92,11 +86,10 @@ export default function JournalPage() {
       className="flex h-screen w-full overflow-hidden"
       style={{
         background: "#060e1a",
-        cursor: isResizing ? "col-resize" : "default", // Global cursor when dragging
-        userSelect: isResizing ? "none" : "auto", // Prevent text selection while dragging
+        cursor: isResizing ? "col-resize" : "default",
+        userSelect: isResizing ? "none" : "auto",
       }}
     >
-      {/* ── Left sidebar ─────────────────────────────────── */}
       <JournalSidebar
         entries={entries}
         selectedId={selectedId}
@@ -104,7 +97,7 @@ export default function JournalPage() {
         onNewEntry={handleNewEntry}
         isLoading={isLoading}
         isError={isError && !isUnauthorized}
-        width={sidebarWidth} // Pass width
+        width={sidebarWidth}
       />
 
       <div
@@ -114,11 +107,9 @@ export default function JournalPage() {
           background: isResizing ? "rgba(201,168,76,0.3)" : "transparent",
         }}
       >
-        {/* Invisible larger hit area for easier grabbing */}
         <div className="absolute inset-y-0 -left-1 -right-1 cursor-col-resize" />
       </div>
 
-      {/* ── Right panel ───────────────────────────────────── */}
       <motion.div
         key={editorId ?? "new"}
         className="flex-1 flex overflow-hidden"
