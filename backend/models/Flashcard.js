@@ -19,13 +19,13 @@ const flashcardSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "SyllabusNode",
       required: true,
-      index: true,
+      // index: true,
     },
     subjectId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Subject",
       required: true,
-      index: true,
+      // index: true,
     },
 
     // Mirrors SyllabusNode.path — enables O(1) descendant card lookup

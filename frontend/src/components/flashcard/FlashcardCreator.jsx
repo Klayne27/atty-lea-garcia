@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Search, X, Link2, BookOpen, Plus, ChevronRight, Globe } from "lucide-react";
 import { useSearch } from "../../hooks/useSyllabus";
 import { useStudyStore } from "../../store/studyStore";
-import { useCreateFlashcard } from "../../hooks/useFlashcard";
+import { useCreateFlashcard } from "../../hooks/useFlashcard.js";
 
 const OVERLAY = { hidden: { opacity: 0 }, show: { opacity: 1 } };
 const PANEL = {

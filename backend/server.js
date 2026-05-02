@@ -21,16 +21,19 @@ connectDB();
 
 // Middleware
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
-const allowedOrigins = ["http://localhost:5173", "https://atty-cha.netlify.app"];
-
+const allowedOrigins = [
+  "http://localhost:5173",
+  "https://atty-cha.netlify.app",
+  /^https:\/\/[a-z0-9-]+--atty-cha\.netlify\.app$/, // deploy previews
+];
 app.use(
   cors({
     origin: function (origin, callback) {
-      // allow requests with no origin (like mobile apps or curl requests)
       if (!origin) return callback(null, true);
-      if (allowedOrigins.indexOf(origin) === -1) {
-        return callback(new Error("CORS Policy violation"), false);
-      }
+      const allowed = allowedOrigins.some((o) =>
+        o instanceof RegExp ? o.test(origin) : o === origin,
+      );
+      if (!allowed) return callback(new Error("CORS Policy violation"), false);
       return callback(null, true);
     },
     credentials: true,

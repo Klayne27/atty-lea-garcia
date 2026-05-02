@@ -88,18 +88,22 @@ export async function updateFlashcard(req, res) {
 
     const updates = {};
     if (front !== undefined) updates.front = front.trim();
-    if (back  !== undefined) updates.back  = back.trim();
+    if (back !== undefined) updates.back = back.trim();
 
     if (!Object.keys(updates).length)
       return res.status(400).json({ message: "Nothing to update." });
 
-    const card = await Flashcard.findByIdAndUpdate(
-      id, updates, { new: true, runValidators: true }
-    ).lean();
+    const card = await Flashcard.findByIdAndUpdate(id, updates, {
+      new: true,
+      runValidators: true,
+    }).lean();
 
     if (!card) return res.status(404).json({ message: "Card not found." });
     res.json({ card });
-  } catch (err) { /* … */ }
+  } catch (err) {
+    console.error("updateFlashcard error:", err);
+    res.status(500).json({ message: "Failed to update flashcard." });
+  }
 }
 
 // ─── DELETE /api/flashcards/:id ───────────────────────────────────────────────
