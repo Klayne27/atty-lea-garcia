@@ -294,7 +294,7 @@ export default function SubjectPage() {
               style={{ color: "rgba(245,240,232,0.25)" }}
             >
               <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-              <span className="group-hover:text-cream/50 transition-colors">
+              <span className="group-hover:text-cream/75 transition-colors">
                 All subjects
               </span>
             </Link>
@@ -337,9 +337,9 @@ export default function SubjectPage() {
 
               <div className="flex flex-wrap items-center gap-1 mt-3">
                 <InlineStat label="Total" value={total} color={color} />
-                <span className="text-cream/10 font-mono text-xs mx-1">·</span>
+                <span className="text-cream/35 font-mono text-xs mx-1">·</span>
                 <InlineStat label="Done" value={completed} color="#34D399" />
-                <span className="text-cream/10 font-mono text-xs mx-1">·</span>
+                <span className="text-cream/35 font-mono text-xs mx-1">·</span>
                 <InlineStat label="Left" value={pending} color="rgba(255,255,255,0.3)" />
               </div>
             </div>
@@ -365,7 +365,7 @@ export default function SubjectPage() {
                     "polygon(0 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 0 100%)",
                   background: "rgba(255,255,255,0.03)",
                   border: `1px solid rgba(255,255,255,0.08)`,
-                  color: "rgba(245,240,232,0.3)",
+                  color: "rgba(245,240,232,0.55)",
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.background = `${color}10`;
@@ -374,7 +374,7 @@ export default function SubjectPage() {
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.background = "rgba(255,255,255,0.03)";
-                  e.currentTarget.style.color = "rgba(245,240,232,0.3)";
+                  e.currentTarget.style.color = "rgba(245,240,232,0.55)";
                   e.currentTarget.style.borderColor = "rgba(255,255,255,0.08)";
                 }}
               >
@@ -394,7 +394,7 @@ export default function SubjectPage() {
                     ? "rgba(239,68,68,0.12)"
                     : "rgba(255,255,255,0.03)",
                   border: `1px solid ${confirmReset ? "rgba(239,68,68,0.4)" : "rgba(255,255,255,0.08)"}`,
-                  color: confirmReset ? "#ef4444" : "rgba(245,240,232,0.3)",
+                  color: confirmReset ? "#ef4444" : "rgba(245,240,232,0.55)",
                 }}
               >
                 <RotateCcw className="w-3.5 h-3.5" />
@@ -525,13 +525,13 @@ export default function SubjectPage() {
 
                 {/* Local filter input */}
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-cream/20" />
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-cream/45" />
                   <input
                     ref={filterInputRef}
                     value={localFilter}
                     onChange={(e) => setLocalFilter(e.target.value)}
                     placeholder="Filter…"
-                    className="pl-7 pr-7 py-1.5 text-cream/70 text-xs font-mono placeholder-cream/20 focus:outline-none w-28 transition-all focus:w-44"
+                    className="pl-7 pr-7 py-1.5 text-cream/95 text-xs font-mono placeholder-cream/45 focus:outline-none w-28 transition-all focus:w-44"
                     style={{
                       background: "rgba(6,14,26,0.7)",
                       border: `1px solid ${localFilter ? color + "40" : "rgba(255,255,255,0.07)"}`,
@@ -542,7 +542,7 @@ export default function SubjectPage() {
                   {localFilter && (
                     <button
                       onClick={() => setLocalFilter("")}
-                      className="absolute right-2 top-1/2 -translate-y-1/2 text-cream/25 hover:text-cream/60"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-cream/50 hover:text-cream/85"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -553,7 +553,7 @@ export default function SubjectPage() {
                 <button
                   onClick={openSearch}
                   title="Global search (⌘K)"
-                  className="p-1.5 text-cream/20 hover:text-gold-400 transition-colors"
+                  className="p-1.5 text-cream/45 hover:text-gold-400 transition-colors"
                   style={{ border: "1px solid transparent", borderRadius: 6 }}
                   onMouseEnter={(e) =>
                     (e.currentTarget.style.borderColor = "rgba(201,168,76,0.2)")
@@ -600,8 +600,8 @@ export default function SubjectPage() {
                   <TreeSkeleton color={color} />
                 ) : tree.length === 0 ? (
                   <div className="flex flex-col items-center justify-center py-16 gap-3">
-                    <Scale className="w-8 h-8 text-cream/10" />
-                    <p className="text-cream/25 font-mono text-sm">No matching topics</p>
+                    <Scale className="w-8 h-8 text-cream/35" />
+                    <p className="text-cream/50 font-mono text-sm">No matching topics</p>
                     <button
                       onClick={() => setLocalFilter("")}
                       className="text-gold-400/60 font-mono text-xs hover:text-gold-400 transition-colors"
@@ -632,7 +632,7 @@ export default function SubjectPage() {
                     background: `linear-gradient(90deg, ${color}20, transparent)`,
                   }}
                 />
-                <span className="text-cream/30 font-mono text-[9px] uppercase tracking-[0.3em]">
+                <span className="text-cream/55 font-mono text-[9px] uppercase tracking-[0.3em]">
                   {total} topics
                 </span>
                 <div
@@ -714,7 +714,7 @@ export default function SubjectPage() {
                   Section Breakdown
                 </p>
               </div>
-              <p className="text-cream/30 font-serif italic text-sm mb-5">
+              <p className="text-cream/55 font-serif italic text-sm mb-5">
                 Completed vs pending per top-level section
               </p>
 
@@ -765,7 +765,7 @@ export default function SubjectPage() {
 function InlineStat({ label, value, color }) {
   return (
     <span className="flex items-center gap-1">
-      <span className="text-cream/25 font-mono text-xs">{label}</span>
+      <span className="text-cream/50 font-mono text-xs">{label}</span>
       <span className="font-mono text-sm font-bold" style={{ color }}>
         {value.toLocaleString()}
       </span>
@@ -778,7 +778,7 @@ function ActionButton({ onClick, title, color, children }) {
     <button
       onClick={onClick}
       title={title}
-      className="flex items-center justify-center transition-all duration-200 text-cream/30 hover:text-cream/70"
+      className="flex items-center justify-center transition-all duration-200 text-cream/55 hover:text-cream/95"
       style={{
         width: 36,
         height: 36,
@@ -812,13 +812,13 @@ function QuickStatCard({ label, value, sub, color, highlight = false }) {
         backdropFilter: "blur(8px)",
       }}
     >
-      <p className="text-cream/30 font-mono text-[10px] uppercase tracking-wider mb-1">
+      <p className="text-cream/55 font-mono text-[10px] uppercase tracking-wider mb-1">
         {label}
       </p>
       <p className="font-display text-2xl font-bold" style={{ color }}>
         {typeof value === "number" ? value.toLocaleString() : value}
       </p>
-      <p className="text-cream/20 font-mono text-[10px] mt-0.5">{sub}</p>
+      <p className="text-cream/45 font-mono text-[10px] mt-0.5">{sub}</p>
     </div>
   );
 }
@@ -833,7 +833,7 @@ function ExhibitLegend({ color, label }) {
           clipPath: "polygon(0 0, 75% 0, 100% 25%, 100% 100%, 25% 100%, 0 75%)",
         }}
       />
-      <span className="text-cream/25 font-mono text-[9px] uppercase tracking-wider">
+      <span className="text-cream/50 font-mono text-[9px] uppercase tracking-wider">
         {label}
       </span>
     </div>

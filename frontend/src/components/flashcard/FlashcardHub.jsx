@@ -220,7 +220,7 @@ export default function FlashcardHub() {
             style={{ color: "rgba(245,240,232,0.25)" }}
           >
             <ChevronLeft className="w-3.5 h-3.5 group-hover:-translate-x-0.5 transition-transform" />
-            <span className="group-hover:text-cream/50 transition-colors">
+            <span className="group-hover:text-cream/75 transition-colors">
               {subject?.name ?? "Subject"}
             </span>
           </Link>
@@ -312,14 +312,14 @@ export default function FlashcardHub() {
                   />
                   <span
                     className="font-mono text-[10px] uppercase tracking-[0.25em]"
-                    style={{ color: `${color}60` }}
+                    style={{ color: `${color}80` }}
                   >
                     Topics
                   </span>
                   {allCards.length > 0 && (
                     <span
                       className="ml-auto font-mono text-[10px]"
-                      style={{ color: `${color}35` }}
+                      style={{ color: `${color}80` }}
                     >
                       {allCards.length} total
                     </span>
@@ -327,12 +327,12 @@ export default function FlashcardHub() {
                 </div>
 
                 <div className="relative">
-                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-cream/20 pointer-events-none" />
+                  <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3 h-3 text-cream/45 pointer-events-none" />
                   <input
                     value={nodeSearch}
                     onChange={(e) => setNodeSearch(e.target.value)}
                     placeholder="Search topics…"
-                    className="w-full pl-7 pr-3 py-2 font-mono text-xs text-cream/70 placeholder-cream/20 focus:outline-none rounded"
+                    className="w-full pl-7 pr-3 py-2 font-mono text-xs text-cream/95 placeholder-cream/45 focus:outline-none rounded"
                     style={{
                       background: "rgba(6,14,26,0.6)",
                       border: `1px solid ${nodeSearch ? color + "35" : "rgba(255,255,255,0.06)"}`,
@@ -359,8 +359,8 @@ export default function FlashcardHub() {
                   </div>
                 ) : filteredNodes.length === 0 ? (
                   <div className="flex flex-col items-center py-10 gap-2">
-                    <Layers className="w-6 h-6 text-cream/10" />
-                    <p className="font-mono text-xs text-cream/20">
+                    <Layers className="w-6 h-6 text-cream/35" />
+                    <p className="font-mono text-xs text-cream/45">
                       {allCards.length === 0 ? "No cards yet" : "No matches"}
                     </p>
                   </div>
@@ -544,8 +544,8 @@ function EmptyPicker({ color }) {
       </div>
 
       <div className="text-center">
-        <p className="font-display text-cream/25 text-xl font-bold">Select a Topic</p>
-        <p className="font-mono text-xs text-cream/15 mt-2 max-w-xs mx-auto leading-relaxed">
+        <p className="font-display text-cream/50 text-xl font-bold">Select a Topic</p>
+        <p className="font-mono text-xs text-cream/40 mt-2 max-w-xs mx-auto leading-relaxed">
           Pick any topic on the left to start reviewing its flashcards, including cards
           from all child topics.
         </p>
@@ -566,7 +566,7 @@ function EmptyPicker({ color }) {
               {k}
             </kbd>
             {k === "←" && (
-              <span className="font-mono text-[10px] text-cream/15">navigate cards</span>
+              <span className="font-mono text-[10px] text-cream/40">navigate cards</span>
             )}
           </div>
         ))}
@@ -601,13 +601,13 @@ function EmptyCards({ color, nodeTitle, onCreate }) {
       </div>
 
       <div className="text-center">
-        <p className="font-display text-cream/25 text-xl font-bold">No Cards Yet</p>
+        <p className="font-display text-cream/50 text-xl font-bold">No Cards Yet</p>
         {nodeTitle && (
           <p className="font-mono text-xs mt-1.5" style={{ color: `${color}40` }}>
             "{nodeTitle}"
           </p>
         )}
-        <p className="font-mono text-xs text-cream/15 mt-2 max-w-xs mx-auto leading-relaxed">
+        <p className="font-mono text-xs text-cream/40 mt-2 max-w-xs mx-auto leading-relaxed">
           Cards from child topics are included automatically — add the first one to get
           started.
         </p>
@@ -874,7 +874,7 @@ function EditModal({
               <h3 className="font-display text-cream text-base font-bold">Edit Card</h3>
               <button
                 onClick={onClose}
-                className="text-cream/20 hover:text-cream/60 transition-colors"
+                className="text-cream/45 hover:text-cream/85 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -890,14 +890,14 @@ function EditModal({
               },
             ].map(({ label, value, onChange, rows }) => (
               <div key={label} className="mb-4">
-                <label className="block font-mono text-[10px] uppercase tracking-[0.25em] text-cream/30 mb-1.5">
+                <label className="block font-mono text-[10px] uppercase tracking-[0.25em] text-cream/55 mb-1.5">
                   {label}
                 </label>
                 <textarea
                   value={value}
                   onChange={(e) => onChange(e.target.value)}
                   rows={rows}
-                  className="w-full px-3 py-2.5 font-serif text-sm text-cream/80 placeholder-cream/20 resize-none focus:outline-none rounded"
+                  className="w-full px-3 py-2.5 font-serif text-sm text-cream/95 placeholder-cream/45 resize-none focus:outline-none rounded"
                   style={{
                     background: "rgba(6,14,26,0.7)",
                     border: `1px solid ${value ? color + "35" : "rgba(255,255,255,0.08)"}`,
@@ -916,7 +916,7 @@ function EditModal({
             <div className="flex items-center justify-end gap-2 mt-5">
               <button
                 onClick={onClose}
-                className="font-mono text-xs px-4 py-2 text-cream/30 hover:text-cream/60 transition-colors"
+                className="font-mono text-xs px-4 py-2 text-cream/55 hover:text-cream/85 transition-colors"
               >
                 Cancel
               </button>

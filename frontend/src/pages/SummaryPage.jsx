@@ -77,7 +77,8 @@ function SummaryTooltip({ active, payload, label }) {
     >
       <p style={{ color: "#C9A84C", fontWeight: 700, marginBottom: 8 }}>{label}</p>
       <p style={{ color: "#34d399", marginBottom: 2 }}>✓ Done: {done}</p>
-      <p style={{ color: "rgba(245,240,232,0.35)" }}>◦ Left: {left}</p>
+      {/* was 0.35 — raised to 0.65 so "Left" is actually readable */}
+      <p style={{ color: "rgba(245,240,232,0.65)" }}>◦ Left: {left}</p>
     </div>
   );
 }
@@ -94,6 +95,7 @@ function Backdrop() {
           backgroundSize: "40px 40px",
         }}
       />
+      {/* These are purely decorative watermarks — intentionally faint */}
       <div className="absolute top-20 -right-20 rotate-12 select-none">
         <span className="text-[15vw] font-black text-gold-400/[0.02] leading-none uppercase">
           Syllabus
@@ -124,7 +126,6 @@ function CountdownTile({ value, label, color }) {
           padding: "16px 8px 12px",
         }}
       >
-        {/* Top accent line */}
         <div
           className="absolute top-0 left-0 right-0 h-[1.5px]"
           style={{
@@ -138,7 +139,8 @@ function CountdownTile({ value, label, color }) {
           {pad(value)}
         </span>
       </div>
-      <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-cream/25 mt-2">
+      {/* was /25 — raised to /50 so tile labels are legible */}
+      <span className="font-mono text-[9px] uppercase tracking-[0.25em] text-cream/50 mt-2">
         {label}
       </span>
     </div>
@@ -151,43 +153,35 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
 
   useEffect(() => {
     if (!examDate) return;
-
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [examDate]);
 
   const examMs = examDate ? new Date(examDate + "T00:00:00").getTime() : null;
-
-  // Use the 'now' state variable here
   const diff = examMs !== null ? examMs - now : null;
 
   const color = "#C9A84C";
   const parts = diff !== null ? getDiffParts(diff) : null;
   const isPast = diff !== null && diff <= 0;
 
-  // Urgency: relying on 'diff' which is already reactive to 'now'
   const urgencyPct = useMemo(() => {
     if (!examDate || diff === null || diff <= 0) return 100;
     const examMsValue = new Date(examDate + "T00:00:00").getTime();
     const windowMs = 365 * 86400 * 1000;
     const startMs = examMsValue - windowMs;
-
-    // We use 'diff' instead of Date.now() to keep the function pure
     const nowMs = examMsValue - diff;
     const elapsed = nowMs - startMs;
-
     return Math.min(100, Math.max(0, (elapsed / windowMs) * 100));
   }, [examDate, diff]);
 
-  // Create a stable today string for the minDate
   const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   return (
     <motion.div variants={fadeUp} className="my-10">
-      {/* Section label */}
+      {/* Section label — was /40, raised to /60 */}
       <div className="flex items-center gap-3 mb-4">
-        <CalendarDays className="w-3 h-3 text-gold-400/40" />
-        <span className="text-gold-400/40 font-mono text-[9px] uppercase tracking-[0.3em]">
+        <CalendarDays className="w-3 h-3 text-gold-400/60" />
+        <span className="text-gold-400/60 font-mono text-[9px] uppercase tracking-[0.3em]">
           Bar Exam Countdown
         </span>
         <div className="h-px flex-1 bg-gradient-to-r from-gold-400/15 to-transparent" />
@@ -203,7 +197,7 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
             "polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 24px 100%, 0 calc(100% - 24px))",
         }}
       >
-        {/* Corner accents */}
+        {/* Corner accents — decorative, intentionally faint */}
         <svg
           className="absolute top-0 right-0 pointer-events-none"
           width="32"
@@ -234,7 +228,6 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
         </svg>
 
         <div className="p-6">
-          {/* Date picker row */}
           <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-6">
             <div className="flex-1 max-w-xs">
               <GoldDatePicker
@@ -247,20 +240,21 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
             {examDate && !isPast && parts && (
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-gold-400 animate-pulse" />
-                <span className="font-mono text-[10px] text-cream/30 uppercase tracking-widest">
+                {/* was /30 — raised to /55 */}
+                <span className="font-mono text-[10px] text-cream/55 uppercase tracking-widest">
                   {parts.days} days remaining
                 </span>
               </div>
             )}
           </div>
 
-          {/* Countdown tiles */}
           {!examDate && (
             <div
               className="flex items-center justify-center py-8"
               style={{ border: "1px dashed rgba(201,168,76,0.12)" }}
             >
-              <p className="font-mono text-xs text-cream/20 uppercase tracking-[0.25em]">
+              {/* was /20 — raised to /45 so the prompt is actually readable */}
+              <p className="font-mono text-xs text-cream/45 uppercase tracking-[0.25em]">
                 Select your exam date to begin
               </p>
             </div>
@@ -271,7 +265,7 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
               className="flex items-center justify-center py-8"
               style={{ border: `1px solid ${color}20` }}
             >
-              <p className="font-mono text-sm text-gold-400/60 uppercase tracking-widest">
+              <p className="font-mono text-sm text-gold-400/70 uppercase tracking-widest">
                 Exam date has passed
               </p>
             </div>
@@ -311,7 +305,8 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
                     transition={{ duration: 1, ease: "easeOut" }}
                   />
                 </div>
-                <div className="flex justify-between mt-1.5 font-mono text-[9px] text-cream/15 uppercase tracking-wider">
+                {/* Decorative scale labels — kept faint intentionally, they are axis markers not content */}
+                <div className="flex justify-between mt-1.5 font-mono text-[9px] text-cream/30 uppercase tracking-wider">
                   <span>365 days out</span>
                   <span>exam day</span>
                 </div>
@@ -330,7 +325,6 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
   const remaining = Math.max(0, TOTAL_TOPICS - completedTopics);
   const color = "#C9A84C";
 
-  // Capture current time at the start of render to keep it pure
   const todayMs = useMemo(() => new Date().setHours(0, 0, 0, 0), []);
 
   const daysNeeded = topicsPerDay > 0 ? Math.ceil(remaining / topicsPerDay) : Infinity;
@@ -338,7 +332,7 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
 
   const finishDate = useMemo(() => {
     if (!isFinite(daysNeeded)) return null;
-    const d = new Date(todayMs); // Start from our stable "today"
+    const d = new Date(todayMs);
     d.setDate(d.getDate() + daysNeeded);
     return d;
   }, [daysNeeded, todayMs]);
@@ -354,10 +348,7 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
   const examAnalysis = useMemo(() => {
     if (!examDate || !isFinite(daysNeeded)) return null;
     const examMs = new Date(examDate + "T00:00:00").getTime();
-
-    // Use the stable todayMs instead of Date.now()
     const daysUntilExam = Math.max(0, Math.floor((examMs - todayMs) / 86400000));
-
     if (daysUntilExam === 0) return null;
     const neededPace = Math.ceil(remaining / daysUntilExam);
     const bufferDays = daysUntilExam - daysNeeded;
@@ -369,9 +360,10 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
 
   return (
     <motion.div variants={fadeUp} className="mb-10">
+      {/* Section label — was /40, raised to /60 */}
       <div className="flex items-center gap-3 mb-4">
-        <Scale className="w-3 h-3 text-gold-400/40" />
-        <span className="text-gold-400/40 font-mono text-[9px] uppercase tracking-[0.3em]">
+        <Scale className="w-3 h-3 text-gold-400/60" />
+        <span className="text-gold-400/60 font-mono text-[9px] uppercase tracking-[0.3em]">
           Pace Calculator
         </span>
         <div className="h-px flex-1 bg-gradient-to-r from-gold-400/15 to-transparent" />
@@ -406,10 +398,12 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
           {/* Stepper input */}
           <div className="flex items-center justify-between mb-6">
             <div>
-              <p className="font-mono text-[10px] uppercase tracking-[0.25em] text-cream/30 mb-1">
+              {/* was /30 — raised to /55 */}
+              <p className="font-mono text-[14px] uppercase tracking-[0.25em] text-cream/55 mb-1">
                 Topics per day
               </p>
-              <p className="font-serif text-xs italic text-cream/20">
+              {/* was /20 — raised to /45 */}
+              <p className="font-serif text-sm italic text-cream/45">
                 {TOTAL_TOPICS.toLocaleString()} total · {completedTopics.toLocaleString()}{" "}
                 done · {remaining.toLocaleString()} left
               </p>
@@ -418,7 +412,7 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
             <div className="flex items-center gap-0">
               <button
                 onClick={() => adjust(-1)}
-                className="w-8 h-10 flex items-center justify-center transition-colors text-cream/30 hover:text-cream/70"
+                className="w-8 h-10 flex items-center justify-center transition-colors text-cream/40 hover:text-cream/80"
                 style={{
                   border: "1px solid rgba(255,255,255,0.07)",
                   borderRight: "none",
@@ -438,7 +432,7 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
               </div>
               <button
                 onClick={() => adjust(1)}
-                className="w-8 h-10 flex items-center justify-center transition-colors text-cream/30 hover:text-cream/70"
+                className="w-8 h-10 flex items-center justify-center transition-colors text-cream/40 hover:text-cream/80"
                 style={{ border: "1px solid rgba(255,255,255,0.07)", borderLeft: "none" }}
               >
                 <Plus className="w-3 h-3" />
@@ -455,10 +449,11 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
               step={1}
               value={topicsPerDay}
               onChange={(e) => setTopicsPerDay(Number(e.target.value))}
-              className="w-full accent-gold-400"
+              className="w-full"
               style={{ accentColor: color }}
             />
-            <div className="flex justify-between font-mono text-[9px] text-cream/15 mt-1">
+            {/* Scale hints — slightly elevated from /15 to /35 since they give useful context */}
+            <div className="flex justify-between font-mono text-[9px] text-cream/35 mt-1">
               <span>1/day</span>
               <span>50/day</span>
               <span>100/day</span>
@@ -476,22 +471,21 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
             <StatBlock
               label="Weeks"
               value={isFinite(weeksNeeded) ? weeksNeeded.toLocaleString() : "∞"}
-              color="rgba(245,240,232,0.5)"
+              color="rgba(245,240,232,0.75)"
             />
             <StatBlock
               label="Finish date"
               value={finishDateStr}
-              color="rgba(245,240,232,0.5)"
+              color="rgba(245,240,232,0.75)"
               small
             />
             <StatBlock
               label="Daily target"
               value={`${topicsPerDay}/day`}
-              color="rgba(245,240,232,0.5)"
+              color="rgba(245,240,232,0.75)"
             />
           </div>
 
-          {/* Exam alignment */}
           <AnimatePresence>
             {examAnalysis && (
               <motion.div
@@ -511,7 +505,7 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
   );
 }
 
-// ─── Stat Block (inside calculator) ──────────────────────────────────────────
+// ─── Stat Block ───────────────────────────────────────────────────────────────
 function StatBlock({ label, value, color, highlight = false, small = false }) {
   return (
     <div
@@ -524,7 +518,8 @@ function StatBlock({ label, value, color, highlight = false, small = false }) {
         padding: "12px",
       }}
     >
-      <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cream/25 mb-1.5">
+      {/* was /25 — raised to /50 */}
+      <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-cream/50 mb-1.5">
         {label}
       </p>
       <p
@@ -553,8 +548,9 @@ function ExamAlignmentBadge({ analysis, topicsPerDay }) {
       >
         <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 mt-1 flex-shrink-0" />
         <div>
-          <p className="font-mono text-xs text-emerald-400/80">On track</p>
-          <p className="font-mono text-[10px] text-cream/30 mt-0.5">
+          <p className="font-mono text-xs text-emerald-400/90">On track</p>
+          {/* was /30 — raised to /60 */}
+          <p className="font-mono text-[10px] text-cream/60 mt-0.5">
             Finishing {Math.abs(bufferDays)} days before the exam at this pace. Minimum
             needed: {neededPace}/day.
           </p>
@@ -572,19 +568,20 @@ function ExamAlignmentBadge({ analysis, topicsPerDay }) {
       }}
     >
       <div
-        className="w-1.5 h-1.5 rounded-full mt-1 flex-shrink-0"
+        className="w-1.5 h-1.5 rounded-full mt-2 flex-shrink-0"
         style={{ background: shortfall > 20 ? "#ef4444" : "#fbbf24" }}
       />
       <div>
         <p
-          className="font-mono text-xs"
+          className="font-mono text-[14px]"
           style={{
-            color: shortfall > 20 ? "rgba(239,68,68,0.8)" : "rgba(251,191,36,0.8)",
+            color: shortfall > 20 ? "rgba(239,68,68,0.9)" : "rgba(251,191,36,0.9)",
           }}
         >
           {shortfall > 20 ? "Behind pace" : "Slightly behind"}
         </p>
-        <p className="font-mono text-[10px] text-cream/30 mt-0.5">
+        {/* was /30 — raised to /60 */}
+        <p className="font-mono text-[12px] text-cream/60 mt-0.5">
           Need {neededPace}/day to finish before the exam ({daysUntilExam} days away).
           Increase by {shortfall} topics/day.
         </p>
@@ -600,7 +597,6 @@ export default function SummaryPage() {
   const { subjectFilter, toggleSubjectFilter, clearSubjectFilter, openSearch } =
     useStudyStore();
 
-  // Persisted exam date
   const [examDate, setExamDate] = useState(
     () => localStorage.getItem(EXAM_DATE_KEY) ?? "",
   );
@@ -662,7 +658,8 @@ export default function SummaryPage() {
           <motion.div variants={fadeUp} className="relative mb-14">
             <div className="flex items-center gap-3 mb-4">
               <div className="h-px w-10 bg-gradient-to-r from-transparent to-gold-400/60" />
-              <span className="text-gold-400/50 font-mono text-[10px] uppercase tracking-[0.35em]">
+              {/* was /50 — raised to /65 */}
+              <span className="text-gold-400/65 font-mono text-[10px] uppercase tracking-[0.35em]">
                 Syllabus Progress
               </span>
               <div className="h-px flex-1 bg-gradient-to-r from-gold-400/20 to-transparent" />
@@ -689,7 +686,8 @@ export default function SummaryPage() {
               </span>
             </h1>
 
-            <p className="text-cream/35 font-mono text-xs italic mt-4">
+            {/* was /35 — raised to /60 */}
+            <p className="text-cream/60 font-mono text-xs italic mt-4">
               {isLoading
                 ? "Loading your progress…"
                 : `${totals.completed.toLocaleString()} of ${totals.total.toLocaleString()} topics studied`}
@@ -709,6 +707,7 @@ export default function SummaryPage() {
               }}
             >
               <div className="w-1.5 h-1.5 rounded-full bg-gold-400 opacity-70" />
+              {/* was /60 — kept, it's already ok */}
               <span className="text-gold-400/60 font-mono text-[10px] uppercase tracking-[0.25em]">
                 Overall completion
               </span>
@@ -751,7 +750,8 @@ export default function SummaryPage() {
               />
             </div>
 
-            <div className="flex justify-between mt-2 text-cream/20 font-mono text-[9px] tracking-wider uppercase">
+            {/* was /20 — raised to /45 */}
+            <div className="flex justify-between mt-2 text-cream/45 font-mono text-[9px] tracking-wider uppercase">
               <span>{totals.completed.toLocaleString()} done</span>
               <span>{(totals.total - totals.completed).toLocaleString()} remaining</span>
             </div>
@@ -769,7 +769,7 @@ export default function SummaryPage() {
               icon={Circle}
               label="Pending"
               value={totals.total - totals.completed}
-              color="rgba(245,240,232,0.35)"
+              color="rgba(245,240,232,0.55)"
             />
             <StatPill
               icon={TrendingUp}
@@ -782,8 +782,9 @@ export default function SummaryPage() {
           {/* ── SEARCH & FILTER BAR ────────────────────────────────────────── */}
           <motion.div variants={fadeUp} className="mb-10">
             <div className="flex items-center gap-3 mb-4">
-              <Filter className="w-3 h-3 text-cream/20" />
-              <span className="text-cream/20 font-mono text-[9px] uppercase tracking-[0.3em]">
+              <Filter className="w-3 h-3 text-cream/40" />
+              {/* was /20 — raised to /45 */}
+              <span className="text-cream/45 font-mono text-[9px] uppercase tracking-[0.3em]">
                 Filter subjects
               </span>
               <div className="h-px flex-1 bg-white/5" />
@@ -792,7 +793,7 @@ export default function SummaryPage() {
             <div className="flex flex-wrap items-center gap-2">
               <button
                 onClick={openSearch}
-                className="group flex items-center gap-2 font-mono text-xs text-cream/40 hover:text-cream/70 transition-colors"
+                className="group flex items-center gap-2 font-mono text-xs text-cream/50 hover:text-cream/80 transition-colors"
                 style={{
                   background: "rgba(255,255,255,0.04)",
                   border: "1px solid rgba(255,255,255,0.08)",
@@ -804,7 +805,7 @@ export default function SummaryPage() {
                 <Scale className="w-3.5 h-3.5" />
                 Search topics…
                 <kbd
-                  className="text-cream/20 text-[10px] border border-cream/10 px-1 py-0.5"
+                  className="text-cream/35 text-[10px] border border-cream/15 px-1 py-0.5"
                   style={{ borderRadius: 3 }}
                 >
                   ⌘K
@@ -823,19 +824,21 @@ export default function SummaryPage() {
                       clipPath: "polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%)",
                       background: active ? `${s.color}18` : "rgba(255,255,255,0.04)",
                       border: `1px solid ${active ? s.color + "55" : "rgba(255,255,255,0.08)"}`,
-                      color: active ? s.color : "rgba(245,240,232,0.35)",
+                      // was /35 inactive — raised to /55
+                      color: active ? s.color : "rgba(245,240,232,0.55)",
                     }}
                   >
                     {s.name.replace(" Law", "")}
-                    {active && <span className="ml-1.5 opacity-60">✕</span>}
+                    {active && <span className="ml-1.5 opacity-70">✕</span>}
                   </button>
                 );
               })}
 
               {subjectFilter.length > 0 && (
+                // was /20 — raised to /45
                 <button
                   onClick={clearSubjectFilter}
-                  className="text-cream/20 hover:text-cream/50 font-mono text-[10px] tracking-widest uppercase transition-colors"
+                  className="text-cream/45 hover:text-cream/70 font-mono text-[10px] tracking-widest uppercase transition-colors"
                 >
                   Clear all
                 </button>
@@ -882,6 +885,7 @@ export default function SummaryPage() {
                   "polygon(0 0, calc(100% - 32px) 0, 100% 32px, 100% 100%, 32px 100%, 0 calc(100% - 32px))",
               }}
             >
+              {/* Corner accents — decorative */}
               <svg
                 className="absolute top-0 right-0 pointer-events-none"
                 width="48"
@@ -931,11 +935,13 @@ export default function SummaryPage() {
                       >
                         <Scale className="w-3 h-3 text-gold-400" />
                       </div>
+                      {/* was /60 — fine as-is */}
                       <p className="text-gold-400/60 font-mono text-[10px] uppercase tracking-[0.3em]">
                         Subject Comparison
                       </p>
                     </div>
-                    <p className="text-cream/25 font-serif text-sm italic">
+                    {/* was /25 — raised to /50 */}
+                    <p className="text-cream/50 font-serif text-sm italic">
                       Topics completed vs pending per subject
                     </p>
                   </div>
@@ -954,7 +960,8 @@ export default function SummaryPage() {
                     <XAxis
                       dataKey="name"
                       tick={{
-                        fill: "rgba(245,240,232,0.3)",
+                        // was 0.3 — raised to 0.55
+                        fill: "rgba(245,240,232,0.55)",
                         fontSize: 10,
                         fontFamily: "monospace",
                         letterSpacing: "0.05em",
@@ -987,15 +994,17 @@ export default function SummaryPage() {
                   </BarChart>
                 </ResponsiveContainer>
 
+                {/* "exhibit A" — purely decorative divider, intentionally faint */}
                 <div className="mt-6 flex items-center gap-3">
                   <div className="h-px flex-1 bg-gradient-to-r from-gold-400/20 to-transparent" />
-                  <span className="text-cream/10 font-mono text-[9px] uppercase tracking-[0.3em]">
+                  <span className="text-cream/40 font-mono text-[9px] uppercase tracking-[0.3em]">
                     exhibit A
                   </span>
                   <div className="h-px flex-1 bg-gradient-to-l from-gold-400/20 to-transparent" />
                 </div>
               </div>
             </div>
+
             {/* ── BAR EXAM COUNTDOWN ─────────────────────────────────────────── */}
             <BarExamCountdown
               examDate={examDate}
@@ -1045,15 +1054,12 @@ function SubjectCard({ subject, onClick }) {
           filter: "drop-shadow(0 20px 40px rgba(0,0,0,0.4))",
         }}
       >
-        {/* BASE GRADIENT: Subtle depth from top-left to bottom-right */}
         <div
           className="absolute inset-0 opacity-40"
           style={{
             background: `linear-gradient(135deg, ${subject.color}15 0%, transparent 100%)`,
           }}
         />
-
-        {/* BORDER GRADIENT: The "Glass" edge */}
         <div
           className="absolute inset-0 pointer-events-none transition-opacity duration-500 opacity-30 group-hover:opacity-100"
           style={{
@@ -1067,13 +1073,10 @@ function SubjectCard({ subject, onClick }) {
             style={{ clipPath: `url(#${clipId})` }}
           />
         </div>
-
-        {/* HOVER GLOW: A soft spotlight that appears on hover */}
         <div
           className="absolute inset-0 opacity-0 group-hover:opacity-[0.12] transition-opacity duration-700 pointer-events-none"
           style={{
-            background: `radial-gradient(circle at 15% 5%, ${subject.color}, transparent 60%), 
-                         radial-gradient(circle at 85% 95%, ${subject.color}80, transparent 60%)`,
+            background: `radial-gradient(circle at 15% 5%, ${subject.color}, transparent 60%), radial-gradient(circle at 85% 95%, ${subject.color}80, transparent 60%)`,
           }}
         />
 
@@ -1086,7 +1089,8 @@ function SubjectCard({ subject, onClick }) {
                 boxShadow: `0 0 10px ${subject.color}`,
               }}
             />
-            <span className="text-[8px] font-mono font-black tracking-[0.2em] text-white/30 group-hover:text-white/60 transition-colors uppercase">
+            {/* was /30 — raised to /55 so the subject abbreviation tab is readable */}
+            <span className="text-[8px] font-mono font-black tracking-[0.2em] text-white/55 group-hover:text-white/80 transition-colors uppercase">
               {subject.name.slice(0, 3)}
             </span>
           </div>
@@ -1097,7 +1101,7 @@ function SubjectCard({ subject, onClick }) {
                 {subject.name}
               </p>
               <p
-                className="font-mono text-xs mt-0.5 opacity-70"
+                className="font-mono text-xs mt-0.5 opacity-80"
                 style={{ color: subject.color }}
               >
                 {subject.total} topics
@@ -1105,7 +1109,6 @@ function SubjectCard({ subject, onClick }) {
             </div>
           </div>
 
-          {/* Added a subtle glow behind the donut */}
           <div className="relative">
             <div
               className="absolute inset-0 blur-3xl opacity-10 pointer-events-none"
@@ -1128,14 +1131,15 @@ function SubjectCard({ subject, onClick }) {
               />
             </div>
             <div className="flex justify-between mt-1.5 text-[10px] font-mono">
-              <span style={{ color: subject.color }} className="opacity-80">
+              <span style={{ color: subject.color }} className="opacity-90">
                 {subject.completed} done
               </span>
-              <span className="text-cream/20">{subject.pending} left</span>
+              {/* was /20 — raised to /45 */}
+              <span className="text-cream/45">{subject.pending} left</span>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-1.5 text-xs font-mono text-cream/40 group-hover:text-gold-400 transition-colors">
+          <div className="mt-4 flex items-center gap-1.5 text-xs font-mono text-cream/50 group-hover:text-gold-400 transition-colors">
             <span>Open folder</span>
             <span className="group-hover:translate-x-1 transition-transform inline-block">
               →
@@ -1160,7 +1164,8 @@ function StatPill({ icon: Icon, label, value, color }) {
       }}
     >
       <Icon className="w-3.5 h-3.5 flex-shrink-0" style={{ color }} />
-      <span className="text-cream/25 font-mono text-[10px] uppercase tracking-wider">
+      {/* was /25 — raised to /50 */}
+      <span className="text-cream/50 font-mono text-[10px] uppercase tracking-wider">
         {label}
       </span>
       <span className="font-mono text-xs font-bold" style={{ color }}>
@@ -1180,7 +1185,8 @@ function ExhibitLegend({ color, label }) {
           clipPath: "polygon(0 0, 80% 0, 100% 20%, 100% 100%, 20% 100%, 0 80%)",
         }}
       />
-      <span className="text-cream/25 font-mono text-[9px] uppercase tracking-wider">
+      {/* was /25 — raised to /50 */}
+      <span className="text-cream/50 font-mono text-[9px] uppercase tracking-wider">
         {label}
       </span>
     </div>
