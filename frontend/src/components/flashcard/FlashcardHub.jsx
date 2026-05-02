@@ -141,19 +141,24 @@ export default function FlashcardHub() {
   };
 
   const handleDelete = (card) => {
-    const cardIndex = cards.findIndex((c) => c._id === card._id);
-
-    deleteMutation.mutate({
-      id: card._id,
-      nodeId: card.nodeId?.toString(),
-      path: card.path ?? [],
-      subjectId: card.subjectId?.toString(),
-    });
-    setCurrentIndex((i) => {
-      const nextLength = cards.length - 1;
-      if (nextLength === 0) return 0;
-      return Math.min(i, nextLength - 1);
-    });
+    const cardsBefore = cards.length;
+    deleteMutation.mutate(
+      {
+        id: card._id,
+        nodeId: card.nodeId?.toString(),
+        path: card.path ?? [],
+        subjectId: card.subjectId?.toString(),
+      },
+      {
+        onSuccess: () => {
+          setCurrentIndex((i) => {
+            const nextLength = cardsBefore - 1;
+            if (nextLength === 0) return 0;
+            return Math.min(i, nextLength - 1);
+          });
+        },
+      },
+    );
   };
 
   const isLoading = treeLoading || cardsLoading;

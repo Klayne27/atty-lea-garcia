@@ -1,54 +1,40 @@
-const BASE = "/api/flashcards";
+// flashcardApi.js
+const BASE = import.meta.env.VITE_API_URL ?? "http://localhost:5001/api";
 
-// ── Create ────────────────────────────────────────────────────────────────────
-export async function createFlashcard({ front, back, nodeId, subjectId }) {
-  const res = await fetch(BASE, {
-    method: "POST",
+async function req(path, options = {}) {
+  const res = await fetch(`${BASE}/flashcards${path}`, {
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ front, back, nodeId, subjectId }),
+    ...options,
   });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.message ?? "Failed to create flashcard");
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.message ?? `Request failed: ${res.status}`);
   }
-  return res.json(); // { card }
+  return res.json();
 }
+
+// ── Create ────────────────────────────────────────────────────────────────────
+export const createFlashcard = ({ front, back, nodeId, subjectId }) =>
+  req("/", {
+    method: "POST",
+    body: JSON.stringify({ front, back, nodeId, subjectId }),
+  });
 
 // ── Cards for a node (+ all descendants) ─────────────────────────────────────
-export async function fetchCardsForNode(nodeId) {
-  const res = await fetch(`${BASE}/for-node/${nodeId}`);
-  if (!res.ok) throw new Error("Failed to fetch cards");
-  return res.json(); // { cards, count }
-}
+export const fetchCardsForNode = (nodeId) => req(`/for-node/${nodeId}`);
 
 // ── Count only (cheap badge) ──────────────────────────────────────────────────
-export async function fetchCardCount(nodeId) {
-  const res = await fetch(`${BASE}/count-for-node/${nodeId}`);
-  if (!res.ok) throw new Error("Failed to count cards");
-  return res.json(); // { count }
-}
+export const fetchCardCount = (nodeId) => req(`/count-for-node/${nodeId}`);
 
 // ── All cards for a subject ───────────────────────────────────────────────────
-export async function fetchCardsBySubject(subjectId) {
-  const res = await fetch(`${BASE}?subjectId=${subjectId}`);
-  if (!res.ok) throw new Error("Failed to fetch cards");
-  return res.json(); // { cards, count }
-}
+export const fetchCardsBySubject = (subjectId) => req(`?subjectId=${subjectId}`);
 
 // ── Update ────────────────────────────────────────────────────────────────────
-export async function updateFlashcard(id, { front, back }) {
-  const res = await fetch(`${BASE}/${id}`, {
+export const updateFlashcard = (id, { front, back }) =>
+  req(`/${id}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ front, back }),
   });
-  if (!res.ok) throw new Error("Failed to update flashcard");
-  return res.json();
-}
 
 // ── Delete ────────────────────────────────────────────────────────────────────
-export async function deleteFlashcard(id) {
-  const res = await fetch(`${BASE}/${id}`, { method: "DELETE" });
-  if (!res.ok) throw new Error("Failed to delete flashcard");
-  return res.json();
-}
+export const deleteFlashcard = (id) => req(`/${id}`, { method: "DELETE" });

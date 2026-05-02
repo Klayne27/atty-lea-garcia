@@ -50,7 +50,7 @@ export function useCardsForNode(nodeId) {
     queryFn: () => fetchCardsForNode(nodeId),
     staleTime: 60_000,
     enabled: !!nodeId,
-    select: (data) => data.cards,
+    select: (data) => data.cards ?? [],
   });
 }
 
@@ -62,7 +62,7 @@ export function useCardCount(nodeId) {
     queryFn: () => fetchCardCount(nodeId),
     staleTime: 60_000,
     enabled: !!nodeId,
-    select: (data) => data.count,
+    select: (data) => data.cards ?? [],
   });
 }
 
@@ -73,7 +73,7 @@ export function useCardsBySubject(subjectId) {
     queryFn: () => fetchCardsBySubject(subjectId),
     staleTime: 60_000,
     enabled: !!subjectId,
-    select: (data) => data.cards,
+    select: (data) => data.cards ?? [],
   });
 }
 

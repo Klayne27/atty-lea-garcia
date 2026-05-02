@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Search, X, Link2, BookOpen, Plus, ChevronRight } from "lucide-react";
 import { useSearch } from "../../hooks/useSyllabus";
-import { useCreateFlashcard } from "../../hooks/useFlashcards";
+import { useCreateFlashcard } from "../../hooks/";
 import { useStudyStore } from "../../store/studyStore";
 
 const OVERLAY = { hidden: { opacity: 0 }, show: { opacity: 1 } };
