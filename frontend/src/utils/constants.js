@@ -10,6 +10,7 @@ import {
   BookMarked,
   Trophy,
   MessageSquare,
+  Layers,
 } from "lucide-react";
 
 // ─── Site Identity ─────────────────────────────────────────────────────────────
@@ -20,14 +21,15 @@ export const SITE_TAGLINE = "Attorney-at-Law, Incoming";
 export const NAV_ITEMS = [
   { to: "/", label: "Home", icon: Scale },
   { to: "/docket", label: "Docket", icon: Gavel },
-  { to: "/countdown", label: "Countdown", icon: CalendarDays },
+  // { to: "/countdown", label: "Countdown", icon: CalendarDays },
   { to: "/coffee", label: "Coffee", icon: Coffee },
-  { to: "/latin", label: "Latin", icon: BookOpen },
+  { to: "/study", label: "Study", icon: BookOpen },
+  { to: "/latin", label: "Latin", icon: Layers },
   { to: "/vision", label: "Vision", icon: Star },
   { to: "/forgiveness", label: "Forgive", icon: Heart },
+
   // { to: "/objection", label: "Objection", icon: Volume2 },
   { to: "/amicus", label: "Amicus", icon: MessageSquare },
-  { to: "/study", label: "Study", icon: BookOpen },
 ];
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────

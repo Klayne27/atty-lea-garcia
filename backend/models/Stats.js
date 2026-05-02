@@ -5,7 +5,7 @@ import { DocketSchema } from "./sub/DocketSchema.js";
 // ─── Stats schema ─────────────────────────────────────────────────────────────
 const StatsSchema = new mongoose.Schema(
   {
-    userId: { type: String, default: "future-attorney-1", unique: true },
+    userId: { type: String, default: "future-attorney-cha", unique: true },
 
     // ── Coffee ──────────────────────────────────────────────────────────────
     coffeeCredits: { type: Number, default: 0 },

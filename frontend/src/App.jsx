@@ -1,47 +1,53 @@
+import React, { lazy, Suspense } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
-import CoffeePage from "./pages/CoffeePage";
-import CountdownPage from "./pages/CountdownPage";
-import DocketPage from "./pages/DocketPage";
-import ForgivenessPage from "./pages/ForgivenessPage";
-import LatinPage from "./pages/LatinPage";
-import VisionPage from "./pages/VisionPage";
-import AmicusBriefPage from "./pages/AmicusBriefPage";
 import RootLayout from "./RootLayout";
-import HomePage from "./pages/HomePage";
 import ScrollToTop from "./utils/ScrollToTop";
-import JournalPage from "./pages/JournalPage";
-import SubjectPage from "./pages/SubjectPage";
-import SummaryPage from "./pages/SummaryPage";
-import FlashcardHub from "./components/flashcard/FlashcardHub";
+
+// ─── Lazy Imports ───────────────────────────────────────────────────────────
+const HomePage = lazy(() => import("./pages/HomePage"));
+const DocketPage = lazy(() => import("./pages/DocketPage"));
+const CoffeePage = lazy(() => import("./pages/CoffeePage"));
+const LatinPage = lazy(() => import("./pages/LatinPage"));
+const VisionPage = lazy(() => import("./pages/VisionPage"));
+const ForgivenessPage = lazy(() => import("./pages/ForgivenessPage"));
+const AmicusBriefPage = lazy(() => import("./pages/AmicusBriefPage"));
+const SummaryPage = lazy(() => import("./pages/SummaryPage"));
+const SubjectPage = lazy(() => import("./pages/SubjectPage"));
+const JournalPage = lazy(() => import("./pages/JournalPage"));
+const FlashcardHub = lazy(() => import("./components/flashcard/FlashcardHub"));
+
+// Optional: A clean loading spinner for the "Legal Tech" aesthetic
+const PageLoader = () => (
+  <div className="flex h-screen w-full items-center justify-center bg-[#060e1a]">
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-gold-400/20 border-t-gold-400" />
+  </div>
+);
 
 export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
-      <Routes>
-        {/* ── Public site — wrapped in nav/footer layout ── */}
-        <Route element={<RootLayout />}>
-          <Route index element={<HomePage />} />
-          <Route path="docket" element={<DocketPage />} />
-          <Route path="countdown" element={<CountdownPage />} />
-          <Route path="coffee" element={<CoffeePage />} />
-          <Route path="latin" element={<LatinPage />} />
-          <Route path="vision" element={<VisionPage />} />
-          <Route path="forgiveness" element={<ForgivenessPage />} />
-          <Route path="amicus" element={<AmicusBriefPage />} />
-          <Route path="study" element={<SummaryPage />} />
-          <Route path="study/:slug" element={<SubjectPage />} />
-          <Route path="study/:slug/flashcards" element={<FlashcardHub />} /> {/* ← add */}
-        </Route>
+      {/* Suspense is required when using React.lazy */}
+      <Suspense fallback={<PageLoader />}>
+        <Routes>
+          {/* ── Public site — wrapped in nav/footer layout ── */}
+          <Route element={<RootLayout />}>
+            <Route index element={<HomePage />} />
+            <Route path="docket" element={<DocketPage />} />
+            <Route path="coffee" element={<CoffeePage />} />
+            <Route path="latin" element={<LatinPage />} />
+            <Route path="vision" element={<VisionPage />} />
+            <Route path="forgiveness" element={<ForgivenessPage />} />
+            <Route path="amicus" element={<AmicusBriefPage />} />
+            <Route path="study" element={<SummaryPage />} />
+            <Route path="study/:slug" element={<SubjectPage />} />
+            <Route path="study/:slug/flashcards" element={<FlashcardHub />} />
+          </Route>
 
-        {/*
-          ── Secret journal — completely outside RootLayout.
-          No navbar, no footer, not linked anywhere in the UI.
-          The :accessKey param is forwarded to every API call
-          as the x-journal-key header; the backend validates it.
-        */}
-        <Route path="secret-journal/:accessKey" element={<JournalPage />} />
-      </Routes>
+          {/* ── Secret journal ── */}
+          <Route path="secret-journal/:accessKey" element={<JournalPage />} />
+        </Routes>
+      </Suspense>
     </BrowserRouter>
   );
 }

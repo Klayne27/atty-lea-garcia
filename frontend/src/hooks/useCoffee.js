@@ -38,3 +38,39 @@ export const useUpdateCoffeeCredits = () => {
 
   return { updateCoffeeCredits };
 };
+
+export const useUpdateClaimNotes = () => {
+  const qc = useQueryClient();
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: ({ claimId, notes }) =>
+      fetcher(`/coffee/claim/${claimId}/notes`, {
+        method: "PATCH",
+        body: { notes },
+      }),
+    // Optimistic patch — update the stats cache immediately so the UI
+    // doesn't flicker while waiting for the server.
+    onMutate: async ({ claimId, notes }) => {
+      await qc.cancelQueries({ queryKey: ["stats"] });
+      const prev = qc.getQueryData(["stats"]);
+
+      qc.setQueryData(["stats"], (old) => {
+        if (!old?.coffeeClaimHistory) return old;
+        return {
+          ...old,
+          coffeeClaimHistory: old.coffeeClaimHistory.map((c) =>
+            c.id === claimId ? { ...c, notes } : c,
+          ),
+        };
+      });
+
+      return { prev };
+    },
+    onError: (_err, _vars, ctx) => {
+      if (ctx?.prev) qc.setQueryData(["stats"], ctx.prev);
+    },
+    // No need to invalidate on success — optimistic update is sufficient.
+  });
+
+  return { mutate, isPending };
+};

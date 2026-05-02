@@ -7,4 +7,5 @@ export const CoffeeClaimSchema = new mongoose.Schema({
   label: { type: String, required: true },
   emoji: { type: String, default: "☕" },
   cupNumber: { type: Number, required: true },
+  notes: { type: String, default: "" },
 });

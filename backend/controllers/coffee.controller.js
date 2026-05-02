@@ -70,3 +70,26 @@ export const claimCoffee = async (req, res) => {
       res.status(500).json({ success: false, message: error.message });
     }
 }
+
+export const updateClaimNotes = async (req, res) => {
+  try {
+    const { claimId } = req.params;
+    const { notes = "" } = req.body;
+
+    const stats = await getStats();
+    const claim = stats.coffeeClaimHistory.find((c) => c.id === claimId);
+
+    if (!claim) {
+      return res.status(404).json({ success: false, message: "Claim not found." });
+    }
+
+    claim.notes = notes;
+    await stats.save();
+
+    res.json({ success: true, claimId, notes });
+  } catch (error) {
+    console.error("updateClaimNotes error:", error);
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+ 
