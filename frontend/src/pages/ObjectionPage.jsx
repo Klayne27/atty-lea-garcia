@@ -4,12 +4,10 @@ import { Volume2, Zap } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import { useUIStore } from "../store/store";
-import { useLogInteraction } from "../hooks/useApi";
 import { OBJECTIONS } from "../utils/constants";
 
 export default function ObjectionPage() {
   const { incrementObjection } = useUIStore();
-  const logInteraction = useLogInteraction();
   const [lastClicked, setLastClicked] = useState(null);
   const [clickCounts, setClickCounts] = useState({});
 
@@ -19,7 +17,6 @@ export default function ObjectionPage() {
     setLastClicked(i);
     incrementObjection();
     setClickCounts((prev) => ({ ...prev, [i]: (prev[i] || 0) + 1 }));
-    logInteraction.mutate({ type: "OBJECTION_CLICKED", metadata: { button: label } });
     setTimeout(() => setLastClicked(null), 500);
   };
 

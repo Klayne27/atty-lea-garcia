@@ -4,7 +4,6 @@ import { BookOpen, ChevronLeft, ChevronRight, Scale } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import { useFlashcardStore } from "../store/store";
-import { useLogInteraction } from "../hooks/useApi";
 import { FLASHCARDS } from "../utils/constants";
 
 // Each card gets its own gradient pair — front (dark) and back (warm lit)
@@ -63,7 +62,6 @@ const CARD_GRADIENTS = [
 
 export default function LatinPage() {
   const { currentIndex, nextCard, prevCard, setIndex } = useFlashcardStore();
-  const logInteraction = useLogInteraction();
   const [flipped, setFlipped] = useState(false);
 
   const card = FLASHCARDS[currentIndex];
@@ -71,7 +69,6 @@ export default function LatinPage() {
 
   const handleFlip = () => {
     setFlipped((f) => !f);
-    logInteraction.mutate({ type: "FLASHCARD_FLIPPED", metadata: { card: card.latin } });
   };
 
   const handleNext = () => {

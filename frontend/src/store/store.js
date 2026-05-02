@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-const SECONDS_PER_CREDIT = 900; // 15 min
+export const SECONDS_PER_CREDIT = 900; // 15 min
 
 // ─── Worker singleton ─────────────────────────────────────────────────────────
 // Lives outside Zustand so it's never serialised/persisted.
@@ -40,16 +40,10 @@ export const useCoffeeStore = create(
 
       totalCreditsEarned: 0,
 
-      // How many WHOLE credits have already been awarded for the current run.
-      // Prevents double-awarding the same threshold if the user starts/stops.
       creditsAwardedThisSession: 0,
 
-      // Set to true when credits were auto-awarded mid-session.
-      // CoffeePage watches this flag and syncs to the DB, then clears it.
       pendingCreditSync: false,
 
-      // ── Internal: award credits for elapsed time, idempotently ─────────────
-      // Safe to call from the worker handler, visibilitychange, and stopTimer.
       _checkAndAwardCredits: (elapsed) => {
         const { isRunning, totalCreditsEarned, creditsAwardedThisSession } = get();
 
@@ -167,12 +161,10 @@ export const useUIStore = create(
   persist(
     (set, get) => ({
       forgivenessGranted: false,
-      adminViewUnlocked: false,
       sessionId: `session-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`,
       objectionCount: 0,
 
       grantForgiveness: () => set({ forgivenessGranted: true }),
-      unlockAdminView: () => set({ adminViewUnlocked: true }),
       incrementObjection: () => set((s) => ({ objectionCount: s.objectionCount + 1 })),
       getSessionId: () => get().sessionId,
     }),

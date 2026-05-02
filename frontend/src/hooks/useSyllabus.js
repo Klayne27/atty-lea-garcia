@@ -178,7 +178,6 @@ export function useToggleNode() {
         };
       });
  
-      // Refresh summary stats badge
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.subjects });
     },
  
@@ -201,7 +200,7 @@ export function useResetSubject() {
     onSuccess: (_data, { subjectSlug }) => {
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.tree(subjectSlug) });
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.subjects });
-      toast.success("Subject reset — fresh start, Counselor.");
+      toast.success("Subject reset — fresh start, Attorney.");
     },
     onError: (err) => toast.error(`Reset failed: ${err.message}`),
   });

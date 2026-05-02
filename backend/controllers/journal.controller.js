@@ -1,14 +1,7 @@
-import express from "express";
 import Journal from "../models/Journal.js";
-import { requireJournalKey } from "../middleware/requireJournalKey.js";
 
-const router = express.Router();
 
-// Every journal route requires the secret key
-router.use(requireJournalKey);
-
-// ─── GET /api/journal  ── All entries, newest first ───────────────────────────
-router.get("/", async (req, res) => {
+export const getJournalList = async (req, res) => {
   try {
     const entries = await Journal.find()
       .sort({ pinned: -1, updatedAt: -1 })
@@ -24,7 +17,7 @@ router.get("/", async (req, res) => {
       imageCount: e.images.length,
       createdAt: e.createdAt,
       updatedAt: e.updatedAt,
-      images: e.images
+      images: e.images,
     }));
 
     res.json({ success: true, entries: list });
@@ -32,23 +25,22 @@ router.get("/", async (req, res) => {
     console.error("[Journal] GET / error:", err);
     res.status(500).json({ success: false, message: err.message });
   }
-});
+};
 
-// ─── GET /api/journal/:id  ── Full entry ──────────────────────────────────────
-router.get("/:id", async (req, res) => {
+export const getJournalEntryDetail = async (req, res) => {
   try {
     const entry = await Journal.findById(req.params.id);
     if (!entry)
       return res.status(404).json({ success: false, message: "Entry not found." });
+
     res.json({ success: true, entry });
   } catch (err) {
     console.error("[Journal] GET /:id error:", err);
     res.status(500).json({ success: false, message: err.message });
   }
-});
+};
 
-// ─── POST /api/journal  ── Create ─────────────────────────────────────────────
-router.post("/", async (req, res) => {
+export const createJournalEntry = async (req, res) => {
   try {
     const { title, body, images, mood } = req.body;
 
@@ -72,10 +64,9 @@ router.post("/", async (req, res) => {
     console.error("[Journal] POST / error:", err);
     res.status(500).json({ success: false, message: err.message });
   }
-});
+};
 
-// ─── PATCH /api/journal/:id  ── Update ───────────────────────────────────────
-router.patch("/:id", async (req, res) => {
+export const updateJournalEntry = async (req, res) => {
   try {
     const { title, body, images, mood } = req.body;
 
@@ -107,10 +98,9 @@ router.patch("/:id", async (req, res) => {
     console.error("[Journal] PATCH /:id error:", err);
     res.status(500).json({ success: false, message: err.message });
   }
-});
+};
 
-// ─── PATCH /api/journal/:id/pin  ── Toggle pin ────────────────────────────────
-router.patch("/:id/pin", async (req, res) => {
+export const togglePinJournalEntry = async (req, res) => {
   try {
     const entry = await Journal.findById(req.params.id);
     if (!entry)
@@ -121,10 +111,9 @@ router.patch("/:id/pin", async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }
-});
+};
 
-// ─── DELETE /api/journal/:id  ── Delete ──────────────────────────────────────
-router.delete("/:id", async (req, res) => {
+export const deleteJournalEntry = async (req, res) => {
   try {
     const entry = await Journal.findByIdAndDelete(req.params.id);
     if (!entry)
@@ -136,6 +125,4 @@ router.delete("/:id", async (req, res) => {
     console.error("[Journal] DELETE /:id error:", err);
     res.status(500).json({ success: false, message: err.message });
   }
-});
-
-export default router;
+};

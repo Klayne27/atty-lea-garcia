@@ -4,12 +4,11 @@ import { Gavel, CheckCircle2, Circle, Trash2, Plus } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
 import {
-  useDocket,
-  useAddDocketItem,
-  useToggleDocketItem,
-  useDeleteDocketItem,
-  useLogInteraction,
-} from "../hooks/useApi";
+  useCreateDocket,
+  useDeleteDocket,
+  useGetDocket,
+  useToggleDocket,
+} from "../hooks/useDocket";
 
 const PRIORITY_CONFIG = {
   URGENT: {
@@ -39,11 +38,10 @@ const cardGrad = (completed) =>
     : "linear-gradient(135deg, rgba(15,32,64,0.88) 0%, rgba(8,16,40,0.94) 100%)";
 
 export default function DocketPage() {
-  const { data: docket, isLoading } = useDocket();
-  const addItem = useAddDocketItem();
-  const toggleItem = useToggleDocketItem();
-  const deleteItem = useDeleteDocketItem();
-  const logInteraction = useLogInteraction();
+  const { docket, isLoading } = useGetDocket();
+  const { createItem, isCreating } = useCreateDocket();
+  const { toggleItem } = useToggleDocket();
+  const { deleteItem } = useDeleteDocket();
 
   const [newTitle, setNewTitle] = useState("");
   const [priority, setPriority] = useState("MEDIUM");
@@ -54,61 +52,58 @@ export default function DocketPage() {
   const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
   const handleToggle = (item) => {
-    toggleItem.mutate(item.id);
-    if (!item.completed)
-      logInteraction.mutate({
-        type: "DOCKET_ITEM_COMPLETED",
-        metadata: { title: item.title },
-      });
+    toggleItem(item.id);
   };
 
   const handleDelete = (id) => {
     setShredding((prev) => new Set([...prev, id]));
-    setTimeout(() => deleteItem.mutate(id), STRIP_COUNT * 45 + 440);
+    setTimeout(() => deleteItem(id), STRIP_COUNT * 45 + 440);
   };
 
   const handleAdd = () => {
     if (!newTitle.trim()) return;
-    addItem.mutate({ title: newTitle, priority });
+    createItem({ title: newTitle, priority });
     setNewTitle("");
   };
 
   return (
-    <PageWrapper bgClassName="bg-navy-950" background={
-      <div className="absolute inset-0 pointer-events-none" aria-hidden>
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(ellipse 90% 55% at 85% 5%, rgba(15,32,64,0.95) 0%, transparent 65%)",
-          }}
-        />
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background:
-              "radial-gradient(ellipse 50% 50% at 5% 95%, rgba(201,168,76,0.05) 0%, transparent 55%)",
-          }}
-        />
-        {[12, 32, 68, 88].map((x) => (
+    <PageWrapper
+      bgClassName="bg-navy-950"
+      background={
+        <div className="absolute inset-0 pointer-events-none" aria-hidden>
           <div
-            key={x}
             style={{
               position: "absolute",
-              top: 0,
-              bottom: 0,
-              left: `${x}%`,
-              width: "1px",
+              inset: 0,
               background:
-                "linear-gradient(to bottom, transparent, rgba(201,168,76,0.05) 25%, rgba(201,168,76,0.05) 75%, transparent)",
+                "radial-gradient(ellipse 90% 55% at 85% 5%, rgba(15,32,64,0.95) 0%, transparent 65%)",
             }}
           />
-        ))}
-      </div>
-    }
->
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background:
+                "radial-gradient(ellipse 50% 50% at 5% 95%, rgba(201,168,76,0.05) 0%, transparent 55%)",
+            }}
+          />
+          {[12, 32, 68, 88].map((x) => (
+            <div
+              key={x}
+              style={{
+                position: "absolute",
+                top: 0,
+                bottom: 0,
+                left: `${x}%`,
+                width: "1px",
+                background:
+                  "linear-gradient(to bottom, transparent, rgba(201,168,76,0.05) 25%, rgba(201,168,76,0.05) 75%, transparent)",
+              }}
+            />
+          ))}
+        </div>
+      }
+    >
       <SectionHeader
         icon={Gavel}
         title="The Docket"
@@ -303,7 +298,7 @@ export default function DocketPage() {
           />
           <button
             onClick={handleAdd}
-            disabled={addItem.isPending || !newTitle.trim()}
+            disabled={isCreating || !newTitle.trim()}
             className="px-5 py-4 rounded-xl font-bold disabled:opacity-40 flex items-center gap-2 text-base text-navy-950 transition-all hover:brightness-110 active:scale-95"
             style={{ background: "linear-gradient(135deg, #C9A84C 0%, #D4AF37 100%)" }}
           >

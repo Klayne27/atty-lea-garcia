@@ -201,7 +201,7 @@ function Face({ color, side, label, content, nodeTitle, accentCorner }) {
         {/* Content - UPDATED FOR INDENTATION AND WRAPPING */}
         <div className="flex-1 flex items-center justify-center overflow-hidden">
           <div
-            className="font-serif text-cream/90 leading-relaxed w-full"
+            className={`font-serif text-cream/90 leading-relaxed w-full`}
             style={{
               // This is the magic line:
               whiteSpace: "pre-wrap",
@@ -210,10 +210,10 @@ function Face({ color, side, label, content, nodeTitle, accentCorner }) {
               textAlign: content.includes("\n") ? "left" : "center",
               fontSize:
                 content.length > 120
-                  ? "0.875rem"
+                  ? "1rem"
                   : content.length > 60
-                    ? "1rem"
-                    : "1.2rem",
+                    ? "1.2rem"
+                    : "1.4rem",
             }}
           >
             {content}

@@ -174,11 +174,14 @@ export default function NodeRow({
           <button
             onClick={(e) => {
               e.stopPropagation();
-              openFlashcardCreator({
-                _id: node._id,
-                title: node.title,
-                subjectId: node.subjectId,
-              });
+              openFlashcardCreator(
+                {
+                  _id: node._id,
+                  title: node.title,
+                  subjectId: node.subjectId,
+                },
+                node.subjectSlug, // ← add second arg
+              );
             }}
             title="New flashcard for this topic"
             className="flex items-center gap-1 font-mono text-[10px] px-2 py-1 rounded

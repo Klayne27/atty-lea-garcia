@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { MessageSquare, Send, Scale, Trash2 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
-import { useBriefs, useAddBrief, useDeleteBrief } from "../hooks/useApi";
+import { useCreateBrief, useDeleteBrief, useGetBriefs } from "../hooks/useBrief";
 
 // ─── Accent palette ───────────────────────────────────────────────────────────
 const ACCENTS = [
@@ -29,9 +29,9 @@ const onFocus = (e) => (e.target.style.borderColor = "rgba(201,168,76,0.5)");
 const onBlur = (e) => (e.target.style.borderColor = "rgba(201,168,76,0.18)");
 
 export default function AmicusBriefPage() {
-  const { data: briefs = [], isLoading } = useBriefs();
-  const addBrief = useAddBrief();
-  const deleteBrief = useDeleteBrief();
+  const { briefs = [], isLoading } = useGetBriefs();
+  const { createBrief, isCreating } = useCreateBrief();
+  const { deleteBrief } = useDeleteBrief();
 
   const [author, setAuthor] = useState("");
   const [role, setRole] = useState("");
@@ -41,7 +41,7 @@ export default function AmicusBriefPage() {
 
   const handleSubmit = () => {
     if (!author.trim() || !text.trim()) return;
-    addBrief.mutate(
+    createBrief(
       {
         author: author.trim(),
         role: role.trim() || "Friend of the Court",
@@ -61,7 +61,7 @@ export default function AmicusBriefPage() {
     );
   };
 
-  const handleDelete = (id) => deleteBrief.mutate(id);
+  const handleDelete = (id) => deleteBrief(id);
 
   return (
     <PageWrapper
@@ -234,14 +234,14 @@ export default function AmicusBriefPage() {
           <div className="flex items-center gap-4">
             <motion.button
               onClick={handleSubmit}
-              disabled={!author.trim() || !text.trim() || addBrief.isPending}
+              disabled={!author.trim() || !text.trim() || isCreating}
               className="flex items-center gap-2.5 px-7 py-3.5 rounded-xl font-bold text-navy-950 disabled:opacity-40 transition-all hover:brightness-110"
               style={{ background: "linear-gradient(135deg, #C9A84C 0%, #D4AF37 100%)" }}
               whileHover={{ scale: 1.03 }}
               whileTap={{ scale: 0.97 }}
             >
               <Send className="w-4 h-4" />
-              {addBrief.isPending ? "Filing…" : "File Brief"}
+              {isCreating ? "Filing…" : "File Brief"}
             </motion.button>
 
             <AnimatePresence>

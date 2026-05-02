@@ -54,13 +54,13 @@ export const uploadToCloudinary = async (file) => {
   return { url: data.secure_url, publicId: data.public_id };
 };
 
-// ─── Hooks ───────────────────────────────────────────────────────────────────
-
-/**
- * Fetch the sidebar list — snippets only, fast.
- */
-export const useJournalList = (accessKey) =>
-  useQuery({
+export const useGetJournalList = (accessKey) => {
+  const {
+    data: entries,
+    isLoading,
+    isError,
+    error,
+  } = useQuery({
     queryKey: ["journal-list"],
     queryFn: () => jFetch("/", accessKey),
     select: (data) => data.entries,
@@ -68,12 +68,11 @@ export const useJournalList = (accessKey) =>
     staleTime: 30_000,
     retry: (count, err) => err?.status !== 401 && count < 2,
   });
+  return { entries, isLoading, isError, error };
+};
 
-/**
- * Fetch the full body + images for a single entry.
- */
-export const useJournalEntry = (accessKey, entryId) =>
-  useQuery({
+export const useGetJournalEntryDetail = (accessKey, entryId) => {
+  const { data: entry, isLoading: loadingEntry } = useQuery({
     queryKey: ["journal-entry", entryId],
     queryFn: () => jFetch(`/${entryId}`, accessKey),
     select: (data) => data.entry,
@@ -81,12 +80,12 @@ export const useJournalEntry = (accessKey, entryId) =>
     staleTime: 60_000,
   });
 
-/**
- * Create a new journal entry.
- */
-export const useCreateEntry = (accessKey) => {
+  return { entry, loadingEntry };
+};
+
+export const useCreateJournalEntry = (accessKey) => {
   const qc = useQueryClient();
-  return useMutation({
+  const { mutateAsync: createEntry, isPending: isCreatingEntry } = useMutation({
     mutationFn: (payload) =>
       jFetch("/", accessKey, { method: "POST", body: JSON.stringify(payload) }),
     onSuccess: (data) => {
@@ -108,14 +107,13 @@ export const useCreateEntry = (accessKey) => {
       qc.invalidateQueries({ queryKey: ["journal-list"] });
     },
   });
+
+  return { createEntry, isCreatingEntry };
 };
 
-/**
- * Update title, body, images, or mood on an existing entry.
- */
-export const useUpdateEntry = (accessKey) => {
+export const useUpdateJournalEntry = (accessKey) => {
   const qc = useQueryClient();
-  return useMutation({
+  const { mutateAsync: updateEntry } = useMutation({
     mutationFn: ({ id, ...payload }) =>
       jFetch(`/${id}`, accessKey, { method: "PATCH", body: JSON.stringify(payload) }),
     onSuccess: (data, variables) => {
@@ -126,14 +124,13 @@ export const useUpdateEntry = (accessKey) => {
       qc.invalidateQueries({ queryKey: ["journal-list"] });
     },
   });
+
+  return { updateEntry };
 };
 
-/**
- * Toggle pinned status.
- */
-export const usePinEntry = (accessKey) => {
+export const useTogglePinJournalEntry = (accessKey) => {
   const qc = useQueryClient();
-  return useMutation({
+  const { mutate: pinEntry } = useMutation({
     mutationFn: (id) => jFetch(`/${id}/pin`, accessKey, { method: "PATCH" }),
     onMutate: async (id) => {
       // 1. Cancel outgoing fetches so they don't overwrite our optimistic update
@@ -174,14 +171,13 @@ export const usePinEntry = (accessKey) => {
       qc.invalidateQueries({ queryKey: ["journal-entry", id] });
     },
   });
+
+  return { pinEntry };
 };
 
-/**
- * Delete an entry and remove it from both caches.
- */
-export const useDeleteEntry = (accessKey) => {
+export const useDeleteJournalEntry = (accessKey) => {
   const qc = useQueryClient();
-  return useMutation({
+  const { mutate: deleteEntry } = useMutation({
     mutationFn: (id) => jFetch(`/${id}`, accessKey, { method: "DELETE" }),
     onMutate: async (id) => {
       await qc.cancelQueries({ queryKey: ["journal-list"] });
@@ -203,4 +199,6 @@ export const useDeleteEntry = (accessKey) => {
       qc.invalidateQueries({ queryKey: ["journal-list"] });
     },
   });
+
+  return { deleteEntry };
 };

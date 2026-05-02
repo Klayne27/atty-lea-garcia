@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Coffee,
@@ -10,19 +10,15 @@ import {
   ChevronUp,
   AlertCircle,
   Zap,
+  FileText,
 } from "lucide-react";
 import SectionHeader from "../components/SectionHeader";
 import PageWrapper from "../components/PageWrapper";
-import { useCoffeeStore } from "../store/store";
-import {
-  useStats,
-  useUpdateCoffeeCredits,
-  useClaimCoffee,
-  useLogInteraction,
-} from "../hooks/useApi";
+import { SECONDS_PER_CREDIT, useCoffeeStore } from "../store/store";
 import { formatTime } from "../utils/constants";
+import { useClaimCoffee, useUpdateClaimNotes, useUpdateCoffeeCredits } from "../hooks/useCoffee";
+import { useStats } from "../hooks/useStats";
 
-const SECONDS_PER_CREDIT = 900;
 const CREDITS_PER_CUP = 10;
 
 const COFFEE_MENU = [
@@ -73,6 +69,145 @@ function CreditEarnedPop({ count }) {
   );
 }
 
+/**
+ * ClaimLedgerEntry
+ *
+ * One row in the coffee claim history. Tapping the note icon reveals
+ * an inline textarea that auto-saves 800ms after the user stops typing.
+ * No save button — it just works.
+ *
+ * @param {{ id, label, emoji, cupNumber, claimedAt, creditsSpent, notes }} entry
+ * @param {number} index — for stagger animation
+ */
+function ClaimLedgerEntry({ entry, index }) {
+  const [notesOpen, setNotesOpen] = useState(false);
+  const [draft, setDraft] = useState(entry.notes ?? "");
+  const [saving, setSaving] = useState(false);
+  const debounceRef = useRef(null);
+  const { mutate: saveNotes } = useUpdateClaimNotes();
+
+  const hasNote = draft.trim().length > 0;
+
+  const handleChange = useCallback(
+    (e) => {
+      const val = e.target.value;
+      setDraft(val);
+      setSaving(true);
+
+      if (debounceRef.current) clearTimeout(debounceRef.current);
+      debounceRef.current = setTimeout(() => {
+        saveNotes(
+          { claimId: entry.id, notes: val },
+          { onSettled: () => setSaving(false) },
+        );
+      }, 800);
+    },
+    [entry.id, saveNotes],
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ delay: index * 0.04 }}
+      className="rounded-xl border border-white/5 overflow-hidden"
+      style={{ background: "rgba(10,22,40,0.6)" }}
+    >
+      {/* ── Main row ── */}
+      <div className="flex items-center justify-between px-5 py-3.5">
+        <div className="flex items-center gap-3">
+          <span className="text-lg">{entry.emoji ?? "☕"}</span>
+          <div>
+            <p className="text-cream/80 font-serif text-sm">{entry.label}</p>
+            <p className="text-cream/25 font-mono text-xs">
+              {new Date(entry.claimedAt).toLocaleDateString("en-US", {
+                month: "short",
+                day: "numeric",
+                hour: "2-digit",
+                minute: "2-digit",
+              })}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="text-right">
+            <p className="text-gold-400/60 font-mono text-xs">Cup #{entry.cupNumber}</p>
+            <p className="text-cream/20 font-mono text-xs">−{entry.creditsSpent} credits</p>
+          </div>
+
+          {/* Note toggle button */}
+          <button
+            onClick={() => setNotesOpen((v) => !v)}
+            title={notesOpen ? "Hide note" : "Add note"}
+            className="p-1.5 rounded-lg transition-all"
+            style={{
+              color: hasNote ? "#C9A84C" : "rgba(245,240,232,0.2)",
+              background: notesOpen ? "rgba(201,168,76,0.1)" : "transparent",
+              border: `1px solid ${notesOpen ? "rgba(201,168,76,0.25)" : "transparent"}`,
+            }}
+          >
+            <FileText className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* ── Notes textarea ── */}
+      <AnimatePresence initial={false}>
+        {notesOpen && (
+          <motion.div
+            key="notes"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeInOut" }}
+            className="overflow-hidden"
+          >
+            <div
+              className="px-5 pb-4"
+              style={{ borderTop: "1px solid rgba(201,168,76,0.08)" }}
+            >
+              <div className="relative mt-3">
+                <textarea
+                  value={draft}
+                  onChange={handleChange}
+                  placeholder="Add a note about this cup… auto-saved"
+                  rows={2}
+                  className="w-full px-3 py-2.5 rounded-lg text-cream/70 text-xs font-serif placeholder-cream/20 resize-none focus:outline-none transition-all"
+                  style={{
+                    background: "rgba(6,14,26,0.7)",
+                    border: "1px solid rgba(201,168,76,0.15)",
+                    caretColor: "#C9A84C",
+                  }}
+                  onFocus={(e) =>
+                    (e.target.style.borderColor = "rgba(201,168,76,0.4)")
+                  }
+                  onBlur={(e) =>
+                    (e.target.style.borderColor = "rgba(201,168,76,0.15)")
+                  }
+                />
+                {/* Saving indicator */}
+                <AnimatePresence>
+                  {saving && (
+                    <motion.span
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      className="absolute bottom-2.5 right-3 text-gold-400/40 font-mono text-[10px]"
+                    >
+                      saving…
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  );
+}
+
 export default function CoffeePage() {
   const {
     isRunning,
@@ -85,10 +220,9 @@ export default function CoffeePage() {
     setTotalCredits,
   } = useCoffeeStore();
 
-  const { data: stats } = useStats();
-  const updateCredits = useUpdateCoffeeCredits();
-  const claimCoffeeMut = useClaimCoffee();
-  const logInteraction = useLogInteraction();
+  const { stats } = useStats();
+  const { updateCoffeeCredits } = useUpdateCoffeeCredits();
+  const { claimCoffee, isClaiming } = useClaimCoffee();
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [selectedDrink, setSelectedDrink] = useState(COFFEE_MENU[0]);
@@ -109,7 +243,7 @@ export default function CoffeePage() {
     if (!pendingCreditSync) return;
 
     // Sync the new total to the DB, then clear the flag.
-    updateCredits.mutateAsync(totalCreditsEarned).then(() => {
+    updateCoffeeCredits(totalCreditsEarned).then(() => {
       clearPendingSync();
       setLastCreditCount((n) => (n ?? 0) + 1); // trigger the pop animation
     });
@@ -119,22 +253,17 @@ export default function CoffeePage() {
 
   const handleStart = () => {
     startTimer();
-    logInteraction.mutate({ type: "COFFEE_TIMER_STARTED" });
   };
 
   const handleStop = async () => {
     const newTotal = stopTimer();
-    await updateCredits.mutateAsync(newTotal);
-    logInteraction.mutate({
-      type: "COFFEE_TIMER_STOPPED",
-      metadata: { totalCredits: newTotal },
-    });
+    await updateCoffeeCredits(newTotal);
   };
 
   const handleClaim = async () => {
     setClaimError(null);
     try {
-      const data = await claimCoffeeMut.mutateAsync({
+      const data = await claimCoffee({
         label: selectedDrink.label,
         emoji: selectedDrink.emoji,
       });
@@ -528,19 +657,19 @@ export default function CoffeePage() {
 
             <motion.button
               onClick={handleClaim}
-              disabled={claimCoffeeMut.isPending}
+              disabled={isClaiming}
               className="w-full flex items-center justify-center gap-3 py-4 rounded-xl font-bold text-base text-navy-950 relative overflow-hidden disabled:opacity-70 disabled:cursor-not-allowed"
               style={{
                 background: "linear-gradient(135deg, #C9A84C 0%, #D4AF37 100%)",
                 boxShadow: "0 4px 28px rgba(201,168,76,0.3)",
               }}
               whileHover={{
-                scale: claimCoffeeMut.isPending ? 1 : 1.02,
+                scale: isClaiming ? 1 : 1.02,
                 boxShadow: "0 6px 36px rgba(201,168,76,0.45)",
               }}
-              whileTap={{ scale: claimCoffeeMut.isPending ? 1 : 0.97 }}
+              whileTap={{ scale: isClaiming ? 1 : 0.97 }}
             >
-              {claimCoffeeMut.isPending ? (
+              {isClaiming ? (
                 <span className="flex items-center gap-2">
                   <motion.span
                     animate={{ rotate: 360 }}
@@ -591,7 +720,7 @@ export default function CoffeePage() {
               Enjoy your {justClaimed.label}!
             </p>
             <p className="text-cream/45 font-serif italic text-sm mt-1">
-              Cup #{justClaimed.cupNumber} · Logged to your permanent record, Counselor.
+              Cup #{justClaimed.cupNumber} · Logged to your permanent record, Attorney.
             </p>
           </motion.div>
         )}
@@ -631,40 +760,13 @@ export default function CoffeePage() {
                 transition={{ duration: 0.25 }}
                 className="overflow-hidden"
               >
-                <div className="mt-2 space-y-2">
+                {/* Hint line — only shown when ledger first opens */}
+                <p className="text-cream/15 font-mono text-[10px] uppercase tracking-widest text-center mt-3 mb-2">
+                  Tap 📝 on any entry to add a note
+                </p>
+                <div className="mt-1 space-y-2">
                   {claimHistory.map((entry, i) => (
-                    <motion.div
-                      key={entry.id}
-                      initial={{ opacity: 0, x: -12 }}
-                      animate={{ opacity: 1, x: 0 }}
-                      transition={{ delay: i * 0.04 }}
-                      className="flex items-center justify-between px-5 py-3.5 rounded-xl border border-white/5 glass-card"
-                    >
-                      <div className="flex items-center gap-3">
-                        <span className="text-lg">{entry.emoji ?? "☕"}</span>
-                        <div>
-                          <p className="text-cream/80 font-serif text-sm">
-                            {entry.label}
-                          </p>
-                          <p className="text-cream/25 font-mono text-xs">
-                            {new Date(entry.claimedAt).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <p className="text-gold-400/60 font-mono text-xs">
-                          Cup #{entry.cupNumber}
-                        </p>
-                        <p className="text-cream/20 font-mono text-xs">
-                          −{entry.creditsSpent} credits
-                        </p>
-                      </div>
-                    </motion.div>
+                    <ClaimLedgerEntry key={entry.id} entry={entry} index={i} />
                   ))}
                 </div>
               </motion.div>

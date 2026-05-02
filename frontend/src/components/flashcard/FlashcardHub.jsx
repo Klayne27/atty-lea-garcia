@@ -13,7 +13,12 @@ import {
   Check,
 } from "lucide-react";
 import { useSubjectTree } from "../../hooks/useSyllabus";
-import { getCardsForNode, useCardsBySubject, useDeleteFlashcard, useUpdateFlashcard } from "../../hooks/useFlashcard";
+import {
+  getCardsForNode,
+  useCardsBySubject,
+  useDeleteFlashcard,
+  useUpdateFlashcard,
+} from "../../hooks/useFlashcard";
 import { useStudyStore } from "../../store/studyStore";
 import FlashCard from "./FlashCard";
 
@@ -136,13 +141,19 @@ export default function FlashcardHub() {
   };
 
   const handleDelete = (card) => {
+    const cardIndex = cards.findIndex((c) => c._id === card._id);
+
     deleteMutation.mutate({
       id: card._id,
       nodeId: card.nodeId?.toString(),
       path: card.path ?? [],
       subjectId: card.subjectId?.toString(),
     });
-    setCurrentIndex((i) => Math.max(0, i - 1));
+    setCurrentIndex((i) => {
+      const nextLength = cards.length - 1;
+      if (nextLength === 0) return 0;
+      return Math.min(i, nextLength - 1);
+    });
   };
 
   const isLoading = treeLoading || cardsLoading;
@@ -237,7 +248,7 @@ export default function FlashcardHub() {
             </div>
 
             <button
-              onClick={() => openFlashcardCreator(selectedNode)}
+              onClick={() => openFlashcardCreator(selectedNode, slug)}
               className="flex items-center gap-1.5 font-mono text-xs px-4 py-2 transition-all"
               style={{
                 background: `${color}10`,
@@ -404,7 +415,7 @@ export default function FlashcardHub() {
                 style={{ borderTop: `1px solid ${color}10` }}
               >
                 <button
-                  onClick={() => openFlashcardCreator(selectedNode)}
+                  onClick={() => openFlashcardCreator(selectedNode, slug)}
                   className="w-full flex items-center justify-center gap-1.5 py-2 font-mono text-xs transition-all rounded"
                   style={{
                     background: `${color}0A`,
@@ -454,7 +465,7 @@ export default function FlashcardHub() {
                   <EmptyCards
                     color={color}
                     nodeTitle={selectedNode?.title}
-                    onCreate={() => openFlashcardCreator(selectedNode)}
+                    onCreate={() => openFlashcardCreator(selectedNode, slug)}
                   />
                 </motion.div>
               ) : (
@@ -473,7 +484,7 @@ export default function FlashcardHub() {
                     onShuffle={handleShuffle}
                     onEdit={handleEdit}
                     onDelete={handleDelete}
-                    onCreateCard={() => openFlashcardCreator(selectedNode)}
+                    onCreateCard={() => openFlashcardCreator(selectedNode, slug)}
                   />
                 </motion.div>
               )}
