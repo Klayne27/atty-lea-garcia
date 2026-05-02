@@ -147,34 +147,40 @@ function CountdownTile({ value, label, color }) {
 
 // ─── Bar Exam Countdown ───────────────────────────────────────────────────────
 function BarExamCountdown({ examDate, onDateChange, totals }) {
-  const [diff, setDiff] = useState(null);
+  const [now, setNow] = useState(() => Date.now());
 
   useEffect(() => {
-    if (!examDate) {
-      setDiff(null);
-      return;
-    }
-    const examMs = new Date(examDate + "T00:00:00").getTime();
+    if (!examDate) return;
 
-    const tick = () => setDiff(examMs - Date.now());
-    tick();
-    const id = setInterval(tick, 1000);
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [examDate]);
+
+  const examMs = examDate ? new Date(examDate + "T00:00:00").getTime() : null;
+
+  // Use the 'now' state variable here
+  const diff = examMs !== null ? examMs - now : null;
 
   const color = "#C9A84C";
   const parts = diff !== null ? getDiffParts(diff) : null;
   const isPast = diff !== null && diff <= 0;
 
-  // Urgency: what % of a notional 365-day window has elapsed
+  // Urgency: relying on 'diff' which is already reactive to 'now'
   const urgencyPct = useMemo(() => {
-    if (!examDate || !diff || diff <= 0) return 100;
-    const examMs = new Date(examDate + "T00:00:00").getTime();
+    if (!examDate || diff === null || diff <= 0) return 100;
+    const examMsValue = new Date(examDate + "T00:00:00").getTime();
     const windowMs = 365 * 86400 * 1000;
-    const startMs = examMs - windowMs;
-    const elapsed = Date.now() - startMs;
+    const startMs = examMsValue - windowMs;
+
+    // We use 'diff' instead of Date.now() to keep the function pure
+    const nowMs = examMsValue - diff;
+    const elapsed = nowMs - startMs;
+
     return Math.min(100, Math.max(0, (elapsed / windowMs) * 100));
   }, [examDate, diff]);
+
+  // Create a stable today string for the minDate
+  const todayStr = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   return (
     <motion.div variants={fadeUp} className="my-10">
@@ -235,7 +241,7 @@ function BarExamCountdown({ examDate, onDateChange, totals }) {
                 value={examDate}
                 onChange={onDateChange}
                 placeholder="Set your exam date…"
-                minDate={new Date().toISOString().slice(0, 10)}
+                minDate={todayStr}
               />
             </div>
             {examDate && !isPast && parts && (
@@ -324,14 +330,18 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
   const remaining = Math.max(0, TOTAL_TOPICS - completedTopics);
   const color = "#C9A84C";
 
+  // Capture current time at the start of render to keep it pure
+  const todayMs = useMemo(() => new Date().setHours(0, 0, 0, 0), []);
+
   const daysNeeded = topicsPerDay > 0 ? Math.ceil(remaining / topicsPerDay) : Infinity;
   const weeksNeeded = Math.ceil(daysNeeded / 7);
+
   const finishDate = useMemo(() => {
     if (!isFinite(daysNeeded)) return null;
-    const d = new Date();
+    const d = new Date(todayMs); // Start from our stable "today"
     d.setDate(d.getDate() + daysNeeded);
     return d;
-  }, [daysNeeded]);
+  }, [daysNeeded, todayMs]);
 
   const finishDateStr = finishDate
     ? finishDate.toLocaleDateString("en-US", {
@@ -341,17 +351,19 @@ function PaceCalculator({ examDate, completedTopics = 0 }) {
       })
     : "—";
 
-  // How this pace compares to the exam deadline
   const examAnalysis = useMemo(() => {
     if (!examDate || !isFinite(daysNeeded)) return null;
     const examMs = new Date(examDate + "T00:00:00").getTime();
-    const daysUntilExam = Math.max(0, Math.floor((examMs - Date.now()) / 86400000));
+
+    // Use the stable todayMs instead of Date.now()
+    const daysUntilExam = Math.max(0, Math.floor((examMs - todayMs) / 86400000));
+
     if (daysUntilExam === 0) return null;
     const neededPace = Math.ceil(remaining / daysUntilExam);
     const bufferDays = daysUntilExam - daysNeeded;
     const onTrack = daysNeeded <= daysUntilExam;
     return { daysUntilExam, neededPace, bufferDays, onTrack };
-  }, [examDate, daysNeeded, remaining]);
+  }, [examDate, daysNeeded, remaining, todayMs]);
 
   const adjust = (delta) => setTopicsPerDay((v) => Math.min(100, Math.max(1, v + delta)));
 
@@ -1027,12 +1039,21 @@ function SubjectCard({ subject, onClick }) {
           transition: { type: "spring", stiffness: 300, damping: 20 },
         }}
         whileTap={{ scale: 0.97 }}
-        className="w-full text-left relative overflow-hidden will-change-transform bg-[#0a1628]/90 backdrop-blur-xl"
+        className="group w-full text-left relative overflow-hidden will-change-transform bg-[#0a1628]/90 backdrop-blur-xl"
         style={{
           clipPath: `url(#${clipId})`,
           filter: "drop-shadow(0 20px 40px rgba(0,0,0,0.4))",
         }}
       >
+        {/* BASE GRADIENT: Subtle depth from top-left to bottom-right */}
+        <div
+          className="absolute inset-0 opacity-40"
+          style={{
+            background: `linear-gradient(135deg, ${subject.color}15 0%, transparent 100%)`,
+          }}
+        />
+
+        {/* BORDER GRADIENT: The "Glass" edge */}
         <div
           className="absolute inset-0 pointer-events-none transition-opacity duration-500 opacity-30 group-hover:opacity-100"
           style={{
@@ -1046,10 +1067,13 @@ function SubjectCard({ subject, onClick }) {
             style={{ clipPath: `url(#${clipId})` }}
           />
         </div>
+
+        {/* HOVER GLOW: A soft spotlight that appears on hover */}
         <div
-          className="absolute inset-0 opacity-0 group-hover:opacity-[0.15] transition-opacity duration-700 pointer-events-none"
+          className="absolute inset-0 opacity-0 group-hover:opacity-[0.12] transition-opacity duration-700 pointer-events-none"
           style={{
-            background: `radial-gradient(circle at 15% 5%, ${subject.color}, transparent 40%)`,
+            background: `radial-gradient(circle at 15% 5%, ${subject.color}, transparent 60%), 
+                         radial-gradient(circle at 85% 95%, ${subject.color}80, transparent 60%)`,
           }}
         />
 
@@ -1081,13 +1105,22 @@ function SubjectCard({ subject, onClick }) {
             </div>
           </div>
 
-          <SubjectDonut subject={subject} size={120} />
+          {/* Added a subtle glow behind the donut */}
+          <div className="relative">
+            <div
+              className="absolute inset-0 blur-3xl opacity-10 pointer-events-none"
+              style={{ background: subject.color }}
+            />
+            <SubjectDonut subject={subject} size={120} />
+          </div>
 
           <div className="mt-4">
             <div className="h-1 rounded-full overflow-hidden bg-white/5">
               <motion.div
                 className="h-full rounded-full"
-                style={{ background: subject.color }}
+                style={{
+                  background: `linear-gradient(90deg, ${subject.color}80, ${subject.color})`,
+                }}
                 initial={{ width: 0 }}
                 whileInView={{ width: `${subject.percent}%` }}
                 viewport={{ once: true }}

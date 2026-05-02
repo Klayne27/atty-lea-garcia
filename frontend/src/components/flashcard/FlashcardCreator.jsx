@@ -4,7 +4,6 @@ import { Search, X, Link2, BookOpen, Plus, ChevronRight, Globe } from "lucide-re
 import { useSearch } from "../../hooks/useSyllabus";
 import { useStudyStore } from "../../store/studyStore";
 import { useCreateFlashcard } from "../../hooks/useFlashcard";
-import toast from "react-hot-toast";
 
 const OVERLAY = { hidden: { opacity: 0 }, show: { opacity: 1 } };
 const PANEL = {
@@ -73,7 +72,6 @@ export default function FlashcardCreator() {
   }, [flashcardCreatorOpen, flashcardCreatorNode]);
 
   // ── Search ────────────────────────────────────────────────────────────────
-  // const { data: searchResults = [], isFetching } = useSearch(nodeQuery, activeSlug);
   const { data: searchResults = [], isFetching } = useSearch(debouncedQuery, activeSlug);
 
   // ── Keyboard: Escape closes ───────────────────────────────────────────────
@@ -94,13 +92,6 @@ export default function FlashcardCreator() {
 
   const handleSubmit = useCallback(() => {
     if (!linkedNode || !front.trim() || !back.trim()) return;
-
-    const subjectId = linkedNode.subjectId?.toString();
-    if (!subjectId) {
-      toast.error("Node is missing subjectId — cannot create card.");
-      return;
-    }
-
     createMutation.mutate(
       {
         front: front.trim(),
