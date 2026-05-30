@@ -11,6 +11,7 @@ import {
   Trophy,
   MessageSquare,
   Layers,
+  Sparkles,
 } from "lucide-react";
 
 // ─── Site Identity ─────────────────────────────────────────────────────────────
@@ -30,6 +31,7 @@ export const NAV_ITEMS = [
 
   // { to: "/objection", label: "Objection", icon: Volume2 },
   { to: "/amicus", label: "Amicus", icon: MessageSquare },
+  { to: "/proposal", label: "Proposal", icon: Sparkles },
 ];
 
 // ─── Flashcards ───────────────────────────────────────────────────────────────

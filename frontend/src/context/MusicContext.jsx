@@ -8,8 +8,8 @@ import {
 } from "react";
 
 const TRACK = {
-  src: "/lauv.mp3",
-  title: "Kids Are Born Stars",
+  src: "/must_be_love.mp3",
+  title: "Must Be Love",
   artist: "For Cha",
 };
 

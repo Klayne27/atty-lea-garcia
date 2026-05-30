@@ -11,6 +11,7 @@ const LatinPage = lazy(() => import("./pages/LatinPage"));
 const VisionPage = lazy(() => import("./pages/VisionPage"));
 const ForgivenessPage = lazy(() => import("./pages/ForgivenessPage"));
 const AmicusBriefPage = lazy(() => import("./pages/AmicusBriefPage"));
+const ProposalPage = lazy(() => import("./pages/ProposalPage"));
 const SummaryPage = lazy(() => import("./pages/SummaryPage"));
 const SubjectPage = lazy(() => import("./pages/SubjectPage"));
 const JournalPage = lazy(() => import("./pages/JournalPage"));
@@ -41,6 +42,7 @@ export default function App() {
             <Route path="vision" element={<VisionPage />} />
             <Route path="forgiveness" element={<ForgivenessPage />} />
             <Route path="amicus" element={<AmicusBriefPage />} />
+            <Route path="proposal" element={<ProposalPage />} />
             <Route path="study" element={<SummaryPage />} />
             <Route path="study/:slug" element={<SubjectPage />} />
             <Route path="study/:slug/flashcards" element={<FlashcardHub />} />
