@@ -5,19 +5,29 @@ import helmet from "helmet";
 import morgan from "morgan";
 import connectDB from "./connection.js";
 // import apiRoutes from "./routes/api.js";
-import journalRoutes from "./routes/journal.routes.js"; 
+import journalRoutes from "./routes/journal.routes.js";
 import syllabusRoutes from "./routes/syllabus.routes.js";
 import flashcardRoutes from "./routes/flashcard.routes.js";
 import docketRoutes from "./routes/docket.routes.js";
 import briefRoutes from "./routes/brief.routes.js";
 import coffeeRoutes from "./routes/coffee.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
+import cron from "node-cron";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
 
 // Connect to MongoDB
 connectDB();
+
+cron.schedule("*/14 * * * *", async () => {
+  try {
+    const res = await fetch(`http://localhost:${PORT}/health`);
+    console.log(`[keep-alive] self-ping: ${res.status}`);
+  } catch (err) {
+    console.error("[keep-alive] self-ping failed:", err.message);
+  }
+});
 
 // Middleware
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
@@ -52,7 +62,6 @@ app.use("/api/briefs", briefRoutes);
 app.use("/api/docket", docketRoutes);
 app.use("/api/stats", statsRoutes);
 app.use("/api/coffee", coffeeRoutes);
-
 
 app.get("/health", (req, res) => {
   res.json({

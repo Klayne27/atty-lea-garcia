@@ -1,7 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Camera,
   CheckCircle2,
   FileHeart,
   Gavel,
@@ -10,8 +9,8 @@ import {
   PenLine,
   Scale,
   Sparkles,
-  Upload,
 } from "lucide-react";
+import { ImageLightbox } from "../components/ImageLightbox";
 import { fireConfetti } from "../utils/constants";
 
 const EXHIBITS = [
@@ -24,7 +23,7 @@ const EXHIBITS = [
   {
     title: "Exhibit B",
     label: "Her ambition",
-    copy: "The record shows discipline, grace under pressure, and a future courtroom losing sleep.",
+    copy: "The record shows discipline, grace under pressure, and unwavering dedication to her dreams.",
     icon: Scale,
   },
   {
@@ -49,6 +48,27 @@ const LOVE_NOTES = [
   "Evidence strongly favors saying yes.",
 ];
 
+const PHOTO_CAPTIONS = [
+  "My favorite view",
+  "Completely certain",
+  "In the quiet",
+  "Endless talking",
+
+  "The first secret",
+  "Counting the days",
+  "Miles apart",
+  "Almost there",
+  "The final exhibit",
+];
+
+const PHOTO_TILTS = [-5, 3, -2, 4, -3, 5, -4, 2, -1];
+
+const INSTAX_IMAGES = PHOTO_CAPTIONS.map((caption, index) => ({
+  url: `/proposal/proposal-${index + 1}.png`,
+  publicId: `proposal-${index + 1}`,
+  caption,
+}));
+
 function FloatingHearts() {
   const hearts = useMemo(
     () =>
@@ -63,7 +83,10 @@ function FloatingHearts() {
   );
 
   return (
-    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+    <div
+      className="pointer-events-none absolute inset-0 overflow-hidden"
+      aria-hidden="true"
+    >
       {hearts.map((heart) => (
         <motion.div
           key={heart.id}
@@ -117,35 +140,167 @@ function ExhibitButton({ exhibit, active, opened, onClick }) {
   );
 }
 
+function InstaxPhoto({ image, index, onOpen }) {
+  const row = Math.floor(index / 3);
+  const position = index % 3;
+  const baseTilt = PHOTO_TILTS[index];
+
+  return (
+    <motion.button
+      type="button"
+      onClick={() => onOpen(index)}
+      className="group relative mx-auto block w-[30%] min-w-[96px] max-w-[154px] origin-top rounded-[4px] bg-[#edd0e8] p-[7px] pb-10 text-left shadow-[0_18px_30px_rgba(0,0,0,0.32)] ring-1 ring-black/10"
+      initial={{ opacity: 0, y: -24, rotate: baseTilt }}
+      animate={{
+        opacity: 1,
+        y: 0,
+        rotate: [baseTilt, baseTilt + (position - 1) * 1.5, baseTilt],
+      }}
+      whileHover={{
+        y: -8,
+        rotate: baseTilt * 0.45,
+        scale: 1.035,
+        zIndex: 20,
+      }}
+      whileTap={{ scale: 0.98 }}
+      transition={{
+        opacity: { duration: 0.45, delay: 0.12 + index * 0.04 },
+        y: { duration: 0.45, delay: 0.12 + index * 0.04 },
+        rotate: {
+          duration: 4.8 + position * 0.7,
+          delay: row * 0.35,
+          repeat: Infinity,
+          ease: "easeInOut",
+        },
+      }}
+      style={{ transformOrigin: "50% -26px" }}
+      aria-label={`Open screenshot ${index + 1}`}
+    >
+      <span className="absolute left-1/2 top-[-24px] h-7 w-px -translate-x-1/2 bg-[#d7bc7a]/70 shadow-[0_0_8px_rgba(215,188,122,0.35)]" />
+      <span className="absolute left-1/2 top-[-8px] z-10 h-5 w-9 -translate-x-1/2 rounded-[3px] border border-[#987534]/30 bg-[#d8a84f] shadow-sm">
+        <span className="absolute left-1/2 top-1/2 h-px w-7 -translate-x-1/2 -translate-y-1/2 bg-[#5f441a]/20" />
+      </span>
+
+      <span className="pointer-events-none absolute inset-0 rounded-[4px] bg-[linear-gradient(135deg,rgba(255,255,255,0.55),transparent_34%,rgba(120,80,28,0.08)_100%)]" />
+
+      <span className="relative block aspect-video overflow-hidden rounded-[2px] border border-black/10 bg-[#17140f]">
+        <img
+          src={image.url}
+          alt={`${image.caption} screenshot`}
+          className="h-full w-full object-contain"
+        />
+      </span>
+
+      <span className="relative mt-3 block text-center font-mono text-[8px] uppercase tracking-[0.18em] text-navy-800/80 sm:text-[9px]">
+        {image.caption}
+      </span>
+      {/* <span className="absolute bottom-2 right-2 flex h-7 w-7 items-center justify-center rounded-full bg-navy-950 text-gold-400 opacity-0 shadow-md transition-opacity group-hover:opacity-100">
+        <ImagePlus className="h-3.5 w-3.5" />
+      </span> */}
+    </motion.button>
+  );
+}
+
+function InstaxString({ row, photos, onOpen }) {
+  return (
+    <div className="relative min-h-[188px] sm:min-h-[222px]">
+      <svg
+        className="absolute left-0 top-0 h-16 w-full overflow-visible"
+        viewBox="0 0 420 64"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <motion.path
+          d={`M 4 ${16 + row * 4} C 110 ${40 + row * 3}, 270 ${40 - row * 2}, 416 ${
+            16 + row * 5
+          }`}
+          fill="none"
+          stroke="rgba(212,175,55,0.72)"
+          strokeWidth="2"
+          strokeLinecap="round"
+          initial={{ pathLength: 0, opacity: 0 }}
+          animate={{ pathLength: 1, opacity: 1 }}
+          transition={{ duration: 0.9, delay: row * 0.14 }}
+        />
+      </svg>
+
+      <div className="relative z-10 flex items-start justify-between gap-2 px-1 pt-7 sm:gap-4 sm:px-3">
+        {photos.map((image) => (
+          <InstaxPhoto
+            key={image.publicId}
+            image={image}
+            index={image.index}
+            onOpen={onOpen}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function InstaxGallery({ onOpen }) {
+  const rows = [0, 1, 2].map((row) =>
+    [0, 1, 2].map((position) => {
+      const index = row * 3 + position;
+      return { ...INSTAX_IMAGES[index], index };
+    }),
+  );
+
+  return (
+    <motion.aside
+      initial={{ opacity: 0, scale: 0.96 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.8, delay: 0.1 }}
+      className="relative mx-auto w-full max-w-3xl"
+    >
+      <div className="relative overflow-hidden rounded-lg border border-gold-400/20 bg-navy-900/72 px-3 py-5 shadow-2xl shadow-black/25 sm:px-5 sm:py-7">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(201,168,76,0.10),_transparent_56%)]" />
+        <div className="relative mb-4 flex items-center justify-between gap-4 border-b border-gold-400/10 pb-4">
+          <div>
+            <p className="font-mono text-[10px] uppercase tracking-[0.24em] text-gold-400/60">
+              Proposed evidence
+            </p>
+            {/* <p className="font-display text-2xl font-bold text-cream">
+              Nine frames, one question
+            </p> */}
+          </div>
+          {/* <span className="hidden items-center gap-2 rounded-full border border-gold-400/20 px-3 py-2 font-mono text-[10px] uppercase tracking-[0.18em] text-cream/45 sm:flex">
+            <ImagePlus className="h-3.5 w-3.5" /> 
+            Memory docket
+          </span> */}
+        </div>
+
+        <div className="relative">
+          {rows.map((photos, row) => (
+            <InstaxString key={row} row={row} photos={photos} onOpen={onOpen} />
+          ))}
+        </div>
+
+        <div className="relative mt-1 rounded-lg border border-gold-400/10 bg-navy-950/58 p-4 text-center">
+          <p className="font-display text-2xl font-bold text-gold-400">
+            Will you be my girlfriend?
+          </p>
+        </div>
+      </div>
+    </motion.aside>
+  );
+}
+
 export default function ProposalPage() {
   const [activeExhibit, setActiveExhibit] = useState(0);
   const [opened, setOpened] = useState([0]);
-  const [photoUrl, setPhotoUrl] = useState("");
+  const [activeLightboxIndex, setActiveLightboxIndex] = useState(null);
   const [accepted, setAccepted] = useState(false);
   const [noteIndex, setNoteIndex] = useState(0);
   const [noPos, setNoPos] = useState({ x: 0, y: 0, rotate: 0 });
-  const fileInputRef = useRef(null);
 
   const unlocked = opened.length === EXHIBITS.length;
   const ActiveIcon = EXHIBITS[activeExhibit].icon;
-
-  useEffect(() => {
-    return () => {
-      if (photoUrl) URL.revokeObjectURL(photoUrl);
-    };
-  }, [photoUrl]);
 
   const openExhibit = (index) => {
     setActiveExhibit(index);
     setOpened((current) => (current.includes(index) ? current : [...current, index]));
     setNoteIndex((current) => (current + 1) % LOVE_NOTES.length);
-  };
-
-  const handlePhoto = (event) => {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (photoUrl) URL.revokeObjectURL(photoUrl);
-    setPhotoUrl(URL.createObjectURL(file));
   };
 
   const moveNoButton = () => {
@@ -195,9 +350,9 @@ export default function ProposalPage() {
                 <span className="block text-gold-400">me and you</span>
               </h1>
               <p className="mt-6 max-w-2xl font-serif text-xl leading-relaxed text-cream/72 md:text-2xl">
-                I have prepared my brief, reviewed the evidence, and reached the only
-                reasonable conclusion: I like you too much to keep pretending this is
-                casual.
+                I have prepared my brief, reviewed all the evidence of the past two
+                months, and reached the only conclusion that matters: My heart is entirely
+                yours.
               </p>
             </div>
 
@@ -252,68 +407,10 @@ export default function ProposalPage() {
             </div>
           </motion.div>
 
-          <motion.aside
-            initial={{ opacity: 0, scale: 0.96, rotate: 1 }}
-            animate={{ opacity: 1, scale: 1, rotate: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="relative mx-auto w-full max-w-lg"
-          >
-            <div className="relative rounded-lg border border-gold-400/24 bg-[#f4ead8] p-4 text-navy-950 shadow-2xl shadow-black/30">
-              <div className="absolute left-8 top-0 h-8 w-20 -translate-y-1/2 rotate-[-4deg] bg-gold-300/60" />
-              <div className="absolute right-10 top-0 h-8 w-24 -translate-y-1/2 rotate-[5deg] bg-gold-300/50" />
-
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="group relative flex aspect-[4/5] w-full items-center justify-center overflow-hidden rounded-md border border-navy-950/10 bg-[#e8dcc5] transition-colors hover:bg-[#ead8ba]"
-              >
-                {photoUrl ? (
-                  <img
-                    src={photoUrl}
-                    alt="A personal sign asking the question"
-                    className="h-full w-full object-cover"
-                  />
-                ) : (
-                  <div className="flex max-w-xs flex-col items-center px-6 text-center">
-                    <Camera className="mb-4 h-12 w-12 text-navy-950/45" />
-                    <p className="font-display text-3xl font-bold leading-tight text-navy-950">
-                      Your sign photo
-                    </p>
-                    <p className="mt-3 font-serif text-lg leading-snug text-navy-950/60">
-                      Add the picture of you holding the question right here.
-                    </p>
-                    <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-navy-950/15 px-4 py-2 font-mono text-xs uppercase tracking-widest text-navy-950/60">
-                      <Upload className="h-4 w-4" />
-                      Choose photo
-                    </span>
-                  </div>
-                )}
-                <span className="absolute bottom-4 right-4 flex h-11 w-11 items-center justify-center rounded-full bg-navy-950 text-gold-400 opacity-0 shadow-lg transition-opacity group-hover:opacity-100">
-                  <ImagePlus className="h-5 w-5" />
-                </span>
-              </button>
-
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handlePhoto}
-                className="hidden"
-              />
-
-              <div className="mt-4 border-t border-navy-950/10 pt-4 text-center">
-                <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-navy-950/45">
-                  Proposed evidence
-                </p>
-                <p className="font-display text-2xl font-bold text-navy-950">
-                  Will you be my girlfriend?
-                </p>
-              </div>
-            </div>
-          </motion.aside>
+          <InstaxGallery onOpen={setActiveLightboxIndex} />
         </section>
 
-        <section className="mx-auto w-full max-w-5xl rounded-lg border border-gold-400/20 bg-navy-900/78 p-5 md:p-8">
+        <section className="mx-auto w-full max-w-[1700px] rounded-lg border border-gold-400/20 bg-navy-900/78 p-5 md:p-8">
           <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
             <div>
               <div className="flex items-center gap-3">
@@ -324,7 +421,9 @@ export default function ProposalPage() {
                   <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-gold-400/60">
                     Terms of affection
                   </p>
-                  <h2 className="font-display text-3xl font-bold text-cream">My promises</h2>
+                  <h2 className="font-display text-3xl font-bold text-cream">
+                    My promises
+                  </h2>
                 </div>
               </div>
 
@@ -379,7 +478,8 @@ export default function ProposalPage() {
                       Final question
                     </p>
                     <h2 className="mt-3 font-display text-4xl font-black leading-tight text-cream md:text-5xl">
-                      So, Lea Charlotte Garcia...
+                      <span className="block">So, future atty</span>
+                      <span> Lea Charlotte Garcia...</span>
                       <span className="block text-gold-400">
                         will you be my girlfriend?
                       </span>
@@ -387,7 +487,7 @@ export default function ProposalPage() {
                     <p className="mx-auto mt-5 max-w-md text-lg leading-relaxed text-cream/62">
                       {unlocked
                         ? "All exhibits have been reviewed. The record is ready."
-                        : "Review all three exhibits first. I worked very hard on this brief."}
+                        : "Review all three exhibits first."}
                     </p>
 
                     <div className="relative mt-8 flex h-28 items-center justify-center gap-5 overflow-visible">
@@ -427,6 +527,15 @@ export default function ProposalPage() {
           </div>
         </section>
       </main>
+
+      {activeLightboxIndex !== null && (
+        <ImageLightbox
+          images={INSTAX_IMAGES}
+          currentIndex={activeLightboxIndex}
+          onClose={() => setActiveLightboxIndex(null)}
+          onNavigate={setActiveLightboxIndex}
+        />
+      )}
     </div>
   );
 }

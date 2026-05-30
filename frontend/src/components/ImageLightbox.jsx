@@ -23,7 +23,7 @@ export function ImageLightbox({ images, currentIndex, onClose, onNavigate }) {
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[100] flex flex-col items-center justify-center p-4 bg-navy-950/95 backdrop-blur-xl cursor-pointer"
+          className="fixed inset-0 z-[2000] flex flex-col items-center justify-center p-4 bg-navy-950/95 backdrop-blur-xl cursor-pointer"
           onClick={onClose} // This handles clicking "outside"
         >
           {/* Top Bar - We stop propagation here so clicking the counter doesn't close it */}
@@ -92,7 +92,7 @@ export function ImageLightbox({ images, currentIndex, onClose, onNavigate }) {
             className="mt-6 text-cream/30 font-serif italic text-lg text-center z-[110]"
             onClick={(e) => e.stopPropagation()}
           >
-            Reviewing attached evidence...
+            {activeImage.caption || "Reviewing attached evidence..."}
           </div>
         </motion.div>
       )}
