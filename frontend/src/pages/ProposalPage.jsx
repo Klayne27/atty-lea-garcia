@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { ImageLightbox } from "../components/ImageLightbox";
 import { fireConfetti } from "../utils/constants";
+import { useEffect } from "react";
 
 const EXHIBITS = [
   {
@@ -32,6 +33,12 @@ const EXHIBITS = [
     copy: "Consistent, sincere, and no longer content to remain an unfiled pleading.",
     icon: FileHeart,
   },
+  // {
+  //   title: "Exhibit D", // Change grid to sm:grid-cols-4 if you add this
+  //   label: "The Record",
+  //   copy: "Logging over 600 hours together on Discord, sharing space, silent focuses, and endless support. The foundation is built on rock-solid partnership.",
+  //   icon: Clock, // Import Clock from lucide-react
+  // },
 ];
 
 const PLEDGES = [
@@ -39,6 +46,7 @@ const PLEDGES = [
   "I will celebrate every win, tiny or historic.",
   "I will choose you with intention, not convenience.",
   "I will bring snacks, patience, and proper admiration.",
+  "I will be your steady constant, no matter how chaotic life gets.",
 ];
 
 const LOVE_NOTES = [
@@ -293,6 +301,7 @@ export default function ProposalPage() {
   const [accepted, setAccepted] = useState(false);
   const [noteIndex, setNoteIndex] = useState(0);
   const [noPos, setNoPos] = useState({ x: 0, y: 0, rotate: 0 });
+  const [times, setTimes] = useState({ italy: "", philippines: "" });
 
   const unlocked = opened.length === EXHIBITS.length;
   const ActiveIcon = EXHIBITS[activeExhibit].icon;
@@ -318,6 +327,27 @@ export default function ProposalPage() {
     window.setTimeout(fireConfetti, 550);
   };
 
+  useEffect(() => {
+    const updateTimes = () => {
+      const now = new Date();
+      setTimes({
+        italy: now.toLocaleTimeString("en-US", {
+          timeZone: "Europe/Rome",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+        philippines: now.toLocaleTimeString("en-US", {
+          timeZone: "Asia/Manila",
+          hour: "2-digit",
+          minute: "2-digit",
+        }),
+      });
+    };
+    updateTimes();
+    const interval = setInterval(updateTimes, 60000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <div className="relative min-h-[calc(100vh-3.5rem)] overflow-hidden bg-navy-950">
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_rgba(127,29,29,0.38),_transparent_48%),radial-gradient(ellipse_at_bottom_right,_rgba(201,168,76,0.12),_transparent_42%)]" />
@@ -339,6 +369,15 @@ export default function ProposalPage() {
             transition={{ duration: 0.75, ease: "easeOut" }}
             className="space-y-8"
           >
+            <div className="flex gap-6 font-mono text-xs tracking-wider text-gold-400/60">
+              <div>
+                🇮🇹 Florence: <span className="text-cream font-bold">{times.italy}</span>
+              </div>
+              <div>
+                🇵🇭 Zamboanga:{" "}
+                <span className="text-cream font-bold">{times.philippines}</span>
+              </div>
+            </div>
             <div className="inline-flex items-center gap-3 rounded-full border border-gold-400/20 bg-navy-900/70 px-4 py-2 font-mono text-[11px] uppercase tracking-[0.22em] text-gold-400/75">
               <Gavel className="h-4 w-4" />
               Petition for exclusive jurisdiction
@@ -418,7 +457,7 @@ export default function ProposalPage() {
                   <Heart className="h-5 w-5 text-gold-400" fill="currentColor" />
                 </span>
                 <div>
-                  <p className="font-mono text-[11px] uppercase tracking-[0.22em] text-gold-400/60">
+                  <p className="font-mono text-[11px] py-1 uppercase tracking-[0.22em] text-gold-400/60">
                     Terms of affection
                   </p>
                   <h2 className="font-display text-3xl font-bold text-cream">
@@ -447,22 +486,50 @@ export default function ProposalPage() {
             <div className="relative flex min-h-[360px] flex-col items-center justify-center overflow-hidden rounded-lg border border-gold-400/10 bg-navy-950/58 p-5 text-center">
               <AnimatePresence mode="wait">
                 {accepted ? (
-                  <motion.div
-                    key="accepted"
-                    initial={{ opacity: 0, scale: 0.85 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    className="max-w-lg"
-                  >
-                    <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full border border-gold-400/50 bg-gold-400/15">
-                      <Heart className="h-10 w-10 text-gold-400" fill="currentColor" />
+                  <motion.div key="accepted" className="max-w-xl text-center">
+                    <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gold-400/10 border border-gold-400/30">
+                      <Heart className="h-8 w-8 text-gold-400" fill="currentColor" />
                     </div>
-                    <p className="font-display text-5xl font-black text-gold-400">
-                      Motion granted.
+                    <h2 className="font-display text-4xl font-black text-gold-400">
+                      Motion Granted.
+                    </h2>
+                    <p className="mt-2 text-cream/70 font-serif italic">
+                      This ruling is final and immediately effective.
                     </p>
-                    <p className="mt-4 text-xl leading-relaxed text-cream/72">
-                      Officially, happily, ridiculously yours. This ruling is final,
-                      celebrated, and immediately effective.
-                    </p>
+
+                    {/* Upcoming Court Calendar (Your Real World Timeline) */}
+                    <div className="mt-8 border-t border-gold-400/20 pt-6 text-left space-y-4 max-w-md mx-auto">
+                      <p className="font-mono text-[10px] uppercase tracking-widest text-gold-400/60 text-center mb-4">
+                        Upcoming Court Calendar
+                      </p>
+
+                      <div className="relative pl-6 border-l border-gold-400/20 space-y-6">
+                        <div className="relative">
+                          <span className="absolute -left-[29px] top-1 bg-gold-400 h-3 w-3 rounded-full ring-4 ring-navy-950" />
+                          <p className="font-mono text-xs text-gold-400/80">MAY 2026</p>
+                          <p className="text-cream font-bold">
+                            Removing the Quotation Marks
+                          </p>
+                          <p className="text-sm text-cream/60">
+                            No more looming labels. Officially together.
+                          </p>
+                        </div>
+
+                        <div className="relative">
+                          <span className="absolute -left-[29px] top-1 bg-navy-800 h-3 w-3 rounded-full ring-4 ring-navy-950 border border-gold-400/40" />
+                          <p className="font-mono text-xs text-gold-400/50">
+                            AUGUST 2026
+                          </p>
+                          <p className="text-cream font-bold">
+                            The First Physical Meeting
+                          </p>
+                          <p className="text-sm text-cream/60">
+                            Closing the thousands of miles between Italy and the
+                            Philippines.
+                          </p>
+                        </div>
+                      </div>
+                    </div>
                   </motion.div>
                 ) : (
                   <motion.div

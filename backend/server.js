@@ -12,22 +12,20 @@ import docketRoutes from "./routes/docket.routes.js";
 import briefRoutes from "./routes/brief.routes.js";
 import coffeeRoutes from "./routes/coffee.routes.js";
 import statsRoutes from "./routes/stats.routes.js";
-import cron from "node-cron";
 
 const app = express();
 const PORT = process.env.PORT || 5001;
+const FOURTEEN_MINUTES = 14 * 60 * 1000;
+const KEEP_ALIVE_TARGET =
+  process.env.KEEP_ALIVE_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  "https://atty-lea-garcia.onrender.com";
+const KEEP_ALIVE_URL = KEEP_ALIVE_TARGET.endsWith("/health")
+  ? KEEP_ALIVE_TARGET
+  : `${KEEP_ALIVE_TARGET.replace(/\/$/, "")}/health`;
 
 // Connect to MongoDB
 connectDB();
-
-cron.schedule("*/14 * * * *", async () => {
-  try {
-    const res = await fetch(`http://localhost:${PORT}/health`);
-    console.log(`[keep-alive] self-ping: ${res.status}`);
-  } catch (err) {
-    console.error("[keep-alive] self-ping failed:", err.message);
-  }
-});
 
 // Middleware
 app.use(helmet({ crossOriginEmbedderPolicy: false }));
@@ -70,6 +68,20 @@ app.get("/health", (req, res) => {
     uptime: `${Math.floor(process.uptime())}s`,
   });
 });
+
+const pingKeepAlive = async () => {
+  try {
+    const res = await fetch(KEEP_ALIVE_URL);
+    console.log(`[keep-alive] ping ${KEEP_ALIVE_URL}: ${res.status}`);
+  } catch (err) {
+    console.error("[keep-alive] ping failed:", err.message);
+  }
+};
+
+if (process.env.NODE_ENV === "production") {
+  setInterval(pingKeepAlive, FOURTEEN_MINUTES);
+  setTimeout(pingKeepAlive, 30 * 1000);
+}
 
 app.use((req, res) => {
   res.status(404).json({
