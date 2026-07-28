@@ -69,19 +69,19 @@ app.get("/health", (req, res) => {
   });
 });
 
-const pingKeepAlive = async () => {
-  try {
-    const res = await fetch(KEEP_ALIVE_URL);
-    console.log(`[keep-alive] ping ${KEEP_ALIVE_URL}: ${res.status}`);
-  } catch (err) {
-    console.error("[keep-alive] ping failed:", err.message);
-  }
-};
+// const pingKeepAlive = async () => {
+//   try {
+//     const res = await fetch(KEEP_ALIVE_URL);
+//     console.log(`[keep-alive] ping ${KEEP_ALIVE_URL}: ${res.status}`);
+//   } catch (err) {
+//     console.error("[keep-alive] ping failed:", err.message);
+//   }
+// };
 
-if (process.env.NODE_ENV === "production") {
-  setInterval(pingKeepAlive, FOURTEEN_MINUTES);
-  setTimeout(pingKeepAlive, 30 * 1000);
-}
+// if (process.env.NODE_ENV === "production") {
+//   setInterval(pingKeepAlive, FOURTEEN_MINUTES);
+//   setTimeout(pingKeepAlive, 30 * 1000);
+// }
 
 app.use((req, res) => {
   res.status(404).json({
